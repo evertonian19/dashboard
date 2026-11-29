@@ -1,6 +1,7 @@
-// 메뉴를 누르면 챔피언스리그 공인구(2026/27 리그 페이즈 공, assets/ball/ucl-ball.png)가 통통 튀며 굴러간다. 모션은 css/ball.css 의 키프레임.
+// 메뉴를 누르면 챔피언스리그 공인구(2026/27 공인구를 본뜬 assets/ucl-ball.svg)가 통통 튀며 굴러간다. 모션은 css/ball.css 의 키프레임.
 // 좌측/하단 설정/상단 메뉴 모두 클릭 위임으로 처리하므로 nav.js 가 메뉴를 다시 그려도 그대로 동작한다.
-const IMG = 'assets/ball/ucl-ball.png';   // 로컬 전용 공인구 사진(저장소에 포함하지 않음). 없으면 위 SVG 로 대체.
+const IMG_PHOTO = 'assets/ball/ucl-ball.png';   // 로컬 전용 공인구 사진(저장소에 포함하지 않음)
+const IMG_SVG = 'assets/ucl-ball.svg';   // 2026/27 공인구 느낌으로 직접 그린 SVG (흰 금속 바탕 · 별 위로 흐르는 색 안개 · 진분홍 로고)
 const MAX = 3;
 const ACTIONS = ['roll', 'high', 'shot', 'juggle', 'wall'];   // css/ball.css 의 .a-<이름>
 let last = '';
@@ -8,11 +9,12 @@ let last = '';
 // 실제 공인구 사진이 없을 때만 쓰는 단순 대체 공
 const SVG = `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="18.6" fill="#EEF1F7" stroke="#8D98B0" stroke-width="1"/></svg>`;
 
-let hasImg = false;
+let IMG = IMG_SVG;                    // 사진이 없으면 저장소에 포함된 SVG 공을 쓴다
+let hasImg = true;
 let live = 0;
 const probe = new Image();
-probe.onload = () => { hasImg = true; };
-probe.src = IMG;                      // 없으면 조용히 SVG 사용
+probe.onload = () => { IMG = IMG_PHOTO; };
+probe.src = IMG_PHOTO;                // 없으면 조용히 SVG 사용
 
 function drop(item) {
   if (live >= MAX) return;
