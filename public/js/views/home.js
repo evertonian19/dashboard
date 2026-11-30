@@ -393,6 +393,21 @@ function mountHome() {
     const l = fav.links.find((x) => x.id === iconEdit.id);
     $('#iconPreview').innerHTML = iconHtml({ ...l, icon: iconEdit.draft }, tint(host(l.url)), false);
   };
+  // 눌린 아이콘 칸 아래(모자라면 위)에 띄우고, 화면 가장자리에서 8px 안쪽으로 맞춘다
+  const placeIconPop = () => {
+    const r = iconEdit.anchor.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+    const w = Math.min(340, vw - 16);
+    iconPop.style.width = `${w}px`;
+    iconPop.style.left = `${Math.max(8, Math.min(r.left, vw - w - 8))}px`;
+    const h = iconPop.offsetHeight;
+    const top = h <= vh - r.bottom - 16 ? r.bottom + 8 : (h <= r.top - 16 ? r.top - 8 - h : vh - h - 8);
+    iconPop.style.top = `${Math.max(8, top)}px`;
+  };
+  const saveIcon = async () => {
+    const { id, draft } = iconEdit;
+    try { await api(`/links/${id}`, jsonBody({ icon: draft })); closeIconPop(); await loadLinks(); }
+    catch (err) { toast(err.message, true); }
+  };
   const openIconPop = (id, anchor) => {
     const l = fav.links.find((x) => x.id === id);
     if (!l) return;
@@ -408,14 +423,8 @@ function mountHome() {
       <div class="icon-pop-actions"><button class="btn btn-ghost" type="button" data-pick-auto>자동으로</button><span class="spacer"></span><button class="btn btn-ghost" type="button" id="iconCancel">취소</button><button class="btn btn-soft" type="button" id="iconSave">저장</button></div>`;
     iconPop.hidden = false;
     popPreview();
-    // 눌린 아이콘 칸 아래(모자라면 위)에 띄우고, 화면 가장자리에서 8px 안쪽으로 맞춘다
-    const r = anchor.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
-    const w = Math.min(340, vw - 16);
-    iconPop.style.width = `${w}px`;
-    iconPop.style.left = `${Math.max(8, Math.min(r.left, vw - w - 8))}px`;
-    const h = iconPop.offsetHeight;
-    const top = h <= vh - r.bottom - 16 ? r.bottom + 8 : (h <= r.top - 16 ? r.top - 8 - h : vh - h - 8);
-    iconPop.style.top = `${Math.max(8, top)}px`;
+    iconEdit.anchor = anchor;
+    placeIconPop();
     $('#iconText').focus({ preventScroll: true });
   };
   linksBox.addEventListener('click', (e) => {
@@ -436,26 +445,33 @@ function mountHome() {
   iconPop.addEventListener('click', async (e) => {
     const emoji = e.target.closest('[data-pick-emoji]');
     const key = e.target.closest('[data-pick-key]');
-    if (emoji) { iconEdit.draft = emoji.dataset.pickEmoji; $('#iconText').value = iconEdit.draft; popPreview(); return; }
-    if (key) { iconEdit.draft = `@${key.dataset.pickKey}`; $('#iconText').value = ''; popPreview(); return; }
-    if (e.target.closest('[data-pick-auto]')) { iconEdit.draft = ''; $('#iconText').value = ''; popPreview(); return; }
+    // 이모지·서비스 아이콘·자동을 누르면 바로 적용하고 닫는다. 글자 직접 입력은 저장(Enter)으로 적용한다.
+    if (emoji) { iconEdit.draft = emoji.dataset.pickEmoji; await saveIcon(); return; }
+    if (key) { iconEdit.draft = `@${key.dataset.pickKey}`; await saveIcon(); return; }
+    if (e.target.closest('[data-pick-auto]')) { iconEdit.draft = ''; await saveIcon(); return; }
     if (e.target.closest('#iconCancel')) { closeIconPop(); return; }
-    if (e.target.closest('#iconSave')) {
-      const { id, draft } = iconEdit;
-      try { await api(`/links/${id}`, jsonBody({ icon: draft })); closeIconPop(); await loadLinks(); }
-      catch (err) { toast(err.message, true); }
-    }
+    if (e.target.closest('#iconSave')) await saveIcon();
   });
   iconPop.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeIconPop();
     else if (e.key === 'Enter' && e.target.id === 'iconText') { e.preventDefault(); $('#iconSave').click(); }
   });
-  const onDocClick = (e) => { if (iconEdit && !e.target.closest('#iconPop, [data-icon-edit]')) closeIconPop(); };
-  const onViewChange = (e) => { if (iconEdit && !(e.target instanceof Node && iconPop.contains(e.target))) closeIconPop(); };   // 화면이 움직이면 닫는다 (팝오버 안 스크롤은 제외)
+  // 바깥을 누를 때만 닫는다: 안에서 눌러 끌다가(드래그·글자 선택·스크롤바) 밖에서 놓은 경우는 닫지 않는다
+  let pressedInside = false;
+  const onDocDown = (e) => { pressedInside = !!e.target.closest('#iconPop, [data-icon-edit]'); };
+  const onDocClick = (e) => { if (iconEdit && !pressedInside && !e.target.closest('#iconPop, [data-icon-edit]')) closeIconPop(); pressedInside = false; };
+  // 화면이 움직여도 편집창은 아이콘을 따라가고, 아이콘이 화면에서 완전히 사라질 때만 닫는다
+  const onViewChange = (e) => {
+    if (!iconEdit || (e.target instanceof Node && iconPop.contains(e.target))) return;
+    const r = iconEdit.anchor.isConnected ? iconEdit.anchor.getBoundingClientRect() : null;
+    if (!r || r.bottom <= 0 || r.top >= window.innerHeight || r.right <= 0 || r.left >= window.innerWidth) closeIconPop();
+    else placeIconPop();
+  };
+  document.addEventListener('mousedown', onDocDown, true);
   document.addEventListener('click', onDocClick);
   window.addEventListener('scroll', onViewChange, true);
   window.addEventListener('resize', onViewChange);
-  lifecycle.cleanups.push(() => { document.removeEventListener('click', onDocClick); window.removeEventListener('scroll', onViewChange, true); window.removeEventListener('resize', onViewChange); });
+  lifecycle.cleanups.push(() => { document.removeEventListener('mousedown', onDocDown, true); document.removeEventListener('click', onDocClick); window.removeEventListener('scroll', onViewChange, true); window.removeEventListener('resize', onViewChange); });
 
   const linkForm = $('#linkForm');
   const closeLinkForm = () => { linkForm.hidden = true; $('#linkTitle').value = ''; $('#linkUrl').value = ''; };
