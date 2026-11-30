@@ -82,10 +82,10 @@ async function boardList(root, menu, filter) {
       <div class="card-head"><h2 class="card-title">게시글 <span class="muted">${shown.length ? `${shown.length}개` : ''}</span></h2>
         <button class="btn btn-ghost btn-sm" type="button" id="sortBtn">${icon('sort')} ${oldFirst ? '오래된순' : '최신순'}</button></div>
       ${shown.length ? `<ul class="rows">${shown.map((p) => `
-        <li class="row${p.pinned ? ' is-pinned' : ''}">
+        <li class="row${p.pinned ? ' is-pinned' : ''}" data-c="${avatarColor(p.category || p.title)}">
           <span class="post-avatar" data-c="${avatarColor(p.category || p.title)}" aria-hidden="true">${esc([...(p.category || p.title || '?')][0].toUpperCase())}</span>
           <a class="row-main post-link" href="#menu3?post=${p.id}">
-            <p class="row-title">${p.pinned ? `<span class="pin-mark" title="고정됨">${icon('pin')}</span>` : ''}${p.category ? `<span class="chip add cat-chip" data-c="${avatarColor(p.category)}">${esc(p.category)}</span>` : ''}<span class="t">${esc(p.title)}</span></p>
+            <p class="row-title">${p.pinned ? `<span class="pin-mark" title="고정됨">${icon('pin')}</span>` : ''}${p.category ? `<span class="chip add cat-chip" data-c="${avatarColor(p.category)}">${esc(p.category)}</span>` : '<span class="cat-chip is-empty" aria-hidden="true"></span>'}<span class="t">${esc(p.title)}</span></p>
             ${p.excerpt ? `<p class="post-excerpt">${esc(p.excerpt)}</p>` : ''}
             <p class="row-sub"><span>${ago(p.created_at)}</span><span class="cm" title="댓글">${icon('chat')} ${p.comments}</span></p>
           </a>
