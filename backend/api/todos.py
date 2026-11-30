@@ -118,12 +118,23 @@ class TodosMixin:
         with db() as conn:
             folders = [dict(r) for r in conn.execute("SELECT id, name FROM link_folders ORDER BY created_at, rowid")]
             rows = [dict(r) for r in conn.execute(
-                "SELECT id, title, url, folder_id FROM links ORDER BY created_at, rowid")]
+                "SELECT id, title, url, folder_id, icon FROM links ORDER BY created_at, rowid")]
         known = {f["id"] for f in folders}
         for r in rows:   # 지워진 폴더를 가리키는 링크는 미분류로 보인다
             if r["folder_id"] not in known:
                 r["folder_id"] = None
         self.send_json({"links": rows, "folders": folders})
+
+    @staticmethod
+    def clean_icon(raw):
+        """빈 값(자동) · '@키'(내장 아이콘) · 짧은 글자/이모지. 잘못된 값은 False."""
+        text = str(raw or "").strip()
+        if not text:
+            return None
+        if text.startswith("@"):
+            return text if re.fullmatch(r"@[a-z0-9-]{1,20}", text) else False
+        text = one_line(text, 8)
+        return text or None
 
     @staticmethod
     def clean_url(raw):
@@ -179,6 +190,11 @@ class TodosMixin:
             if not title:
                 return self.fail(400, "이름을 입력해 주세요")
             sets.append("title = ?"); args.append(title)
+        if "icon" in data:
+            icon = self.clean_icon(data.get("icon"))
+            if icon is False:
+                return self.fail(400, "아이콘 값을 확인해 주세요")
+            sets.append("icon = ?"); args.append(icon)
         if "url" in data:
             url = self.clean_url(data.get("url"))
             if not url:
@@ -208,9 +224,12 @@ class TodosMixin:
             return self.fail(400, "주소를 확인해 주세요 (http 또는 https)")
         title = one_line(data.get("title"), 40) or urlparse(url).hostname or url
         folder_id = data.get("folder_id") or None
-        row = {"id": uuid.uuid4().hex[:12], "title": title, "url": url, "created_at": now_iso(), "folder_id": folder_id}
+        icon = self.clean_icon(data.get("icon"))
+        if icon is False:
+            return self.fail(400, "아이콘 값을 확인해 주세요")
+        row = {"id": uuid.uuid4().hex[:12], "title": title, "url": url, "created_at": now_iso(), "folder_id": folder_id, "icon": icon}
         with db() as conn:
             if folder_id is not None and not conn.execute("SELECT 1 FROM link_folders WHERE id = ?", (str(folder_id),)).fetchone():
                 return self.fail(400, "없는 폴더예요")
-            conn.execute("INSERT INTO links (id, title, url, created_at, folder_id) VALUES (:id, :title, :url, :created_at, :folder_id)", row)
+            conn.execute("INSERT INTO links (id, title, url, created_at, folder_id, icon) VALUES (:id, :title, :url, :created_at, :folder_id, :icon)", row)
         self.send_json({"link": row}, 201)

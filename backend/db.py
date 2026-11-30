@@ -69,7 +69,7 @@ def init_schema():
                                     ("posts", "pinned", "INTEGER NOT NULL DEFAULT 0"),
                                     ("posts", "updated_at", "TEXT"), ("files", "deleted_at", "TEXT"),
                                     ("files", "title", "TEXT"), ("files", "note", "TEXT"),
-                                    ("links", "folder_id", "TEXT")):
+                                    ("links", "folder_id", "TEXT"), ("links", "icon", "TEXT")):
             if column not in [r[1] for r in conn.execute(f"PRAGMA table_info({table})")]:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
 

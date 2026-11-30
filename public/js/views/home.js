@@ -5,6 +5,7 @@ import { $, errLine, esc, fill, toast } from '../core/dom.js';
 import { fmtBytes, fmtDateTime, numFmt } from '../core/format.js';
 import { hooks } from '../core/hooks.js';
 import { icon } from '../core/icons.js';
+import { LINK_ICONS, QUICK_EMOJI, iconHtml, svgIcon } from '../core/link-icons.js';
 import { KIND_LABEL, menuName } from '../core/registry.js';
 import { config, every, lifecycle } from '../core/state.js';
 import { todoRow, wireTodos } from './todos.js';
@@ -79,6 +80,7 @@ function renderHome(menu) {
               <button class="btn btn-soft" type="submit">추가</button>
               <button class="btn btn-ghost" type="button" id="linkCancel">취소</button>
             </form>
+            <div class="icon-pop" id="iconPop" hidden></div>
           </div>
         </div>
       </article>
@@ -254,6 +256,7 @@ function mountHome() {
   const inFolder = (l, f) => (f === NONE ? !l.folder_id : l.folder_id === f);
 
   const renderLinks = () => {
+    closeIconPop();
     const { folders, links } = fav;
     const loose = links.filter((l) => !l.folder_id);
     const list = [...folders.map((f) => ({ id: f.id, name: f.name, own: true })), ...(loose.length ? [{ id: NONE, name: '미분류', own: false }] : [])];
@@ -273,7 +276,7 @@ function mountHome() {
     fill('#links', mine.map((l) => `
       <div class="link-tile" draggable="true" data-id="${l.id}">
         <a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" draggable="false" title="${esc(l.url)}">
-          <span class="link-icon" data-c="${tint(host(l.url))}">${esc([...l.title][0].toUpperCase())}</span>
+          ${iconHtml(l, tint(host(l.url)))}
           <span class="link-text"><span class="link-name">${esc(l.title)}</span><span class="link-host">${esc(host(l.url))}</span></span><span class="link-go" aria-hidden="true">↗</span>
         </a>
         <button class="icon-btn icon-btn-sm" type="button" data-link-del="${l.id}" aria-label="${esc(l.title)} 즐겨찾기 삭제" title="삭제">${icon('close')}</button>
@@ -378,6 +381,73 @@ function mountHome() {
       catch (err) { toast(err.message, true); }
     }
   });
+
+  // 아이콘 편집 팝오버: 글자/이모지 직접 입력, 자주 쓰는 이모지, 서비스 아이콘 중에서 고른다
+  const iconPop = $('#iconPop');
+  let iconEdit = null;   // { id, draft }
+  function closeIconPop() { iconEdit = null; if (iconPop) { iconPop.hidden = true; iconPop.innerHTML = ''; } }
+  const popPreview = () => {
+    const l = fav.links.find((x) => x.id === iconEdit.id);
+    $('#iconPreview').innerHTML = iconHtml({ ...l, icon: iconEdit.draft }, tint(host(l.url)), false);
+  };
+  const openIconPop = (id, anchor) => {
+    const l = fav.links.find((x) => x.id === id);
+    if (!l) return;
+    iconEdit = { id, draft: l.icon || '' };
+    iconPop.innerHTML = `
+      <div class="icon-pop-top"><span id="iconPreview"></span>
+        <input class="field" id="iconText" type="text" maxlength="8" placeholder="글자·이모지 직접 입력" aria-label="아이콘 글자 또는 이모지" autocomplete="off" value="${iconEdit.draft && !iconEdit.draft.startsWith('@') ? esc(iconEdit.draft) : ''}">
+      </div>
+      <p class="icon-pop-label">자주 쓰는 이모지</p>
+      <div class="icon-pop-emoji">${QUICK_EMOJI.map((e) => `<button type="button" data-pick-emoji="${e}" aria-label="${e}">${e}</button>`).join('')}</div>
+      <p class="icon-pop-label">서비스 아이콘</p>
+      <div class="icon-pop-grid">${Object.entries(LINK_ICONS).map(([k, v]) => `<button type="button" data-pick-key="${k}" title="${esc(v.label)}"><span class="link-icon is-svg" style="--ic:${v.color}">${svgIcon(k)}</span><span class="icon-pop-name">${esc(v.label)}</span></button>`).join('')}</div>
+      <div class="icon-pop-actions"><button class="btn btn-ghost" type="button" data-pick-auto>자동으로</button><span class="spacer"></span><button class="btn btn-ghost" type="button" id="iconCancel">취소</button><button class="btn btn-soft" type="button" id="iconSave">저장</button></div>`;
+    iconPop.hidden = false;
+    popPreview();
+    // 눌린 아이콘 칸 바로 아래에 띄운다 (오른쪽이 넘치면 안쪽으로 당김)
+    const box = iconPop.offsetParent.getBoundingClientRect(), r = anchor.getBoundingClientRect();
+    const w = Math.min(340, box.width);
+    iconPop.style.width = `${w}px`;
+    iconPop.style.left = `${Math.max(0, Math.min(r.left - box.left, box.width - w))}px`;
+    iconPop.style.top = `${r.bottom - box.top + 8}px`;
+    $('#iconText').focus();
+  };
+  linksBox.addEventListener('click', (e) => {
+    const ic = e.target.closest('[data-icon-edit]');
+    if (!ic) return;
+    e.preventDefault();
+    if (iconEdit && iconEdit.id === ic.dataset.iconEdit) closeIconPop(); else openIconPop(ic.dataset.iconEdit, ic);
+  });
+  linksBox.addEventListener('keydown', (e) => {
+    const ic = e.target.closest('[data-icon-edit]');
+    if (ic && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openIconPop(ic.dataset.iconEdit, ic); }
+  });
+  iconPop.addEventListener('input', (e) => {
+    if (e.target.id !== 'iconText') return;
+    iconEdit.draft = e.target.value.trim();
+    popPreview();
+  });
+  iconPop.addEventListener('click', async (e) => {
+    const emoji = e.target.closest('[data-pick-emoji]');
+    const key = e.target.closest('[data-pick-key]');
+    if (emoji) { iconEdit.draft = emoji.dataset.pickEmoji; $('#iconText').value = iconEdit.draft; popPreview(); return; }
+    if (key) { iconEdit.draft = `@${key.dataset.pickKey}`; $('#iconText').value = ''; popPreview(); return; }
+    if (e.target.closest('[data-pick-auto]')) { iconEdit.draft = ''; $('#iconText').value = ''; popPreview(); return; }
+    if (e.target.closest('#iconCancel')) { closeIconPop(); return; }
+    if (e.target.closest('#iconSave')) {
+      const { id, draft } = iconEdit;
+      try { await api(`/links/${id}`, jsonBody({ icon: draft })); closeIconPop(); await loadLinks(); }
+      catch (err) { toast(err.message, true); }
+    }
+  });
+  iconPop.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeIconPop();
+    else if (e.key === 'Enter' && e.target.id === 'iconText') { e.preventDefault(); $('#iconSave').click(); }
+  });
+  const onDocClick = (e) => { if (iconEdit && !e.target.closest('#iconPop, [data-icon-edit]')) closeIconPop(); };
+  document.addEventListener('click', onDocClick);
+  lifecycle.cleanups.push(() => document.removeEventListener('click', onDocClick));
 
   const linkForm = $('#linkForm');
   const closeLinkForm = () => { linkForm.hidden = true; $('#linkTitle').value = ''; $('#linkUrl').value = ''; };
