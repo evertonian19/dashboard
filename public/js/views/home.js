@@ -83,6 +83,11 @@ function renderHome(menu) {
           </div>
         </div>
       </article>
+
+      <article class="card span-2" data-card="secrets">
+        <div class="card-head"><h2 class="card-title">암호 메모 <span class="muted" id="vaultCount"></span></h2><a class="btn btn-ghost btn-sm" href="#menu9">전체 보기</a></div>
+        <div class="vault-chips" id="vaultChips"><span class="muted">불러오는 중…</span></div>
+      </article>
       <article class="card" data-card="system">
         <div class="card-head"><h2 class="card-title">서버 상태</h2><span class="muted" id="sysUp"></span></div>
         <div id="system"><p class="empty-inline">불러오는 중…</p></div>
@@ -116,12 +121,18 @@ function renderHome(menu) {
 
 // 메인 화면 카드: [id, 이름]. Claude 사용량은 항상 맨 위이고 숨기기만 됩니다.
 const HOME_CARDS = [['usage', 'Claude 사용량'], ['diagram', '다이어그램 수'], ['document', '문서 수'], ['size', '저장 용량'],
-  ['todos', '오늘 할 일'], ['weather', '날씨'], ['links', '즐겨찾기'], ['system', '서버 상태'], ['memos', '메모'],
+  ['todos', '오늘 할 일'], ['weather', '날씨'], ['links', '즐겨찾기'], ['secrets', '암호 메모'], ['system', '서버 상태'], ['memos', '메모'],
   ['oci', 'Oracle VM'], ['activity', '최근 활동'], ['tokens', '최근 7일 토큰']];
 const homeLayout = () => {
   const saved = config.home || {};
   const ids = HOME_CARDS.map(([id]) => id);
-  const order = [...(saved.order || []).filter((id) => ids.includes(id)), ...ids.filter((id) => !(saved.order || []).includes(id))];
+  const order = (saved.order || []).filter((id) => ids.includes(id));
+  // 저장된 순서에 없는 새 카드는 기본 순서상 바로 앞 카드 뒤에 끼워 넣는다
+  ids.forEach((id, i) => {
+    if (order.includes(id)) return;
+    const prev = ids.slice(0, i).reverse().find((x) => order.includes(x));
+    order.splice(prev ? order.indexOf(prev) + 1 : 0, 0, id);
+  });
   return { order, hidden: new Set(saved.hidden || []) };
 };
 const cardOn = (id) => !homeLayout().hidden.has(id);
@@ -539,6 +550,16 @@ function mountHome() {
   if (usageOn) every(1000, tickUsage);
   start(cardOn('todos'), loadTodos);
   start(cardOn('links'), loadLinks);
+  // 암호 메모: 제목만 보여 주고, 내용은 암호 메모 메뉴에서 암호를 입력해야 열립니다
+  const loadVaultCard = async () => {
+    try {
+      const { notes } = await api('/vault');
+      const cnt = $('#vaultCount'); if (cnt) cnt.textContent = notes.length ? `${notes.length}개` : '';
+      fill('#vaultChips', notes.slice(0, 8).map((n) => `<a class="vault-chip" href="#menu9?open=${n.id}" title="${esc(n.title)}">${icon('lock')}<span>${esc(n.title)}</span></a>`).join('')
+        + `<a class="vault-chip is-add" href="#menu9?new=1">${icon('plus')}<span>새 암호 메모</span></a>`);
+    } catch (e) { fill('#vaultChips', errLine(e)); }
+  };
+  start(cardOn('secrets'), loadVaultCard);
   start(cardOn('memos'), loadMemos);
   start(cardOn('weather'), loadWeather, 600000);
   start(cardOn('system'), loadSystem, 5000);

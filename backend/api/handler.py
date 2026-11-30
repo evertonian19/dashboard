@@ -15,6 +15,7 @@ from backend.api.mail import MailMixin
 from backend.api.settings import SettingsMixin
 from backend.api.summary import SummaryMixin
 from backend.api.todos import TodosMixin
+from backend.api.vault import VaultMixin
 from backend.api.weather import WeatherMixin
 from backend.auth import LOGIN_LOCK_SECONDS, LOGIN_MAX_FAILURES, SESSION_TTL, _login_failures, _login_lock, _token_hash, check_login, is_public
 from backend.config import PUBLIC
@@ -33,7 +34,7 @@ from backend.usage import claude_usage
 # ---------------------------------------------------------------------------
 # HTTP
 # ---------------------------------------------------------------------------
-class Handler(BoardMixin, FilesMixin, TodosMixin, MailMixin, SettingsMixin, WeatherMixin, SummaryMixin, BaseHTTPRequestHandler):
+class Handler(BoardMixin, FilesMixin, TodosMixin, VaultMixin, MailMixin, SettingsMixin, WeatherMixin, SummaryMixin, BaseHTTPRequestHandler):
     server_version = "Dashboard"
     protocol_version = "HTTP/1.1"
 
@@ -92,7 +93,7 @@ class Handler(BoardMixin, FilesMixin, TodosMixin, MailMixin, SettingsMixin, Weat
                 "/api/config": self.config, "/api/summary": self.summary,
                 "/api/categories": self.list_categories, "/api/posts": self.list_posts,
                 "/api/todos": self.list_todos, "/api/memos": self.list_memos,
-                "/api/links": self.list_links, "/api/trash": self.list_trash,
+                "/api/links": self.list_links, "/api/vault": self.list_vault, "/api/trash": self.list_trash,
                 "/api/logins": self.list_logins, "/api/weather": self.get_weather,
                 "/api/mail": lambda: self.send_json(mail_overview()),
                 "/api/claude-usage": lambda: self.send_json(claude_usage()),
@@ -118,6 +119,9 @@ class Handler(BoardMixin, FilesMixin, TodosMixin, MailMixin, SettingsMixin, Weat
             m = re.fullmatch(r"/api/posts/([0-9a-f]{12})", path)
             if m:
                 return self.get_post(m.group(1))
+            m = re.fullmatch(r"/api/vault/([0-9a-f]{12})", path)
+            if m:
+                return self.get_vault(m.group(1))
             m = re.fullmatch(r"/api/ios/photo/(\d+)", path)
             if m:
                 found = photocache.path_for(int(m.group(1)))
@@ -183,6 +187,7 @@ class Handler(BoardMixin, FilesMixin, TodosMixin, MailMixin, SettingsMixin, Weat
             ("/api/todos", self.create_todo), ("/api/todos/ID", self.update_todo),
             ("/api/memos", self.create_memo), ("/api/memos/ID", self.update_memo),
             ("/api/links", self.create_link), ("/api/links/ID", self.update_link),
+            ("/api/vault", self.create_vault), ("/api/vault/ID", self.update_vault),
             ("/api/link-folders", self.create_link_folder), ("/api/link-folders/ID", self.rename_link_folder),
             ("/api/settings/menus", self.save_menus), ("/api/settings/weather", self.save_weather),
             ("/api/settings/home", self.save_home),
@@ -198,6 +203,7 @@ class Handler(BoardMixin, FilesMixin, TodosMixin, MailMixin, SettingsMixin, Weat
             ("/api/memos/ID", lambda i: self.delete_row("memos", i)),
             ("/api/links/ID", lambda i: self.delete_row("links", i)),
             ("/api/link-folders/ID", self.delete_link_folder),
+            ("/api/vault/ID", lambda i: self.delete_row("vault_notes", i)),
             ("/api/activity", lambda: self.delete_activity(None)),
             (r"/api/activity/(\d{1,12})", self.delete_activity),
             ("/api/trash", self.empty_trash), ("/api/trash/(file|post)/ID", self.purge_one),

@@ -59,6 +59,10 @@ def init_schema():
             CREATE TABLE IF NOT EXISTS link_folders (
                 id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS vault_notes (
+                id TEXT PRIMARY KEY, title TEXT NOT NULL, salt TEXT NOT NULL, iv TEXT NOT NULL,
+                data TEXT NOT NULL, iter INTEGER NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS logins (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, ip TEXT NOT NULL,
                 username TEXT NOT NULL, ok INTEGER NOT NULL

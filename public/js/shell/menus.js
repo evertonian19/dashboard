@@ -8,6 +8,7 @@ import { mountHome, renderHome } from '../views/home.js';
 import { mountMail, renderMail } from '../views/mail.js';
 import { mountSettings, renderSettings } from '../views/settings.js';
 import { mountTodos, renderTodos } from '../views/todos.js';
+import { mountVault, renderVault } from '../views/vault.js';
 
 // 각 메뉴에 화면(render)과 데이터 연결(mount)을 붙입니다.
 const VIEWS = {
@@ -19,5 +20,6 @@ const VIEWS = {
   menu6: { render: renderMail, mount: mountMail },
   menu7: { render: renderTodos, mount: mountTodos },
   menu8: { render: renderIos, mount: mountIos },
+  menu9: { render: renderVault, mount: mountVault },
 };
 MENUS.forEach((m) => Object.assign(m, VIEWS[m.id]));
