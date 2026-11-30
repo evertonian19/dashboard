@@ -116,8 +116,86 @@ class TodosMixin:
 
     def list_links(self):
         with db() as conn:
-            rows = [dict(r) for r in conn.execute("SELECT id, title, url FROM links ORDER BY created_at, rowid")]
-        self.send_json({"links": rows})
+            folders = [dict(r) for r in conn.execute("SELECT id, name FROM link_folders ORDER BY created_at, rowid")]
+            rows = [dict(r) for r in conn.execute(
+                "SELECT id, title, url, folder_id FROM links ORDER BY created_at, rowid")]
+        known = {f["id"] for f in folders}
+        for r in rows:   # 지워진 폴더를 가리키는 링크는 미분류로 보인다
+            if r["folder_id"] not in known:
+                r["folder_id"] = None
+        self.send_json({"links": rows, "folders": folders})
+
+    @staticmethod
+    def clean_url(raw):
+        url = str(raw or "").strip()
+        if url and not re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:", url):
+            url = "https://" + url
+        return url if re.fullmatch(r"https?://[^\s\"<>]{1,2000}", url) else None
+
+    def create_link_folder(self):
+        data = self.read_json()
+        if data is None:
+            return
+        name = one_line(data.get("name"), 30)
+        if not name:
+            return self.fail(400, "폴더 이름을 입력해 주세요")
+        row = {"id": uuid.uuid4().hex[:12], "name": name, "created_at": now_iso()}
+        with db() as conn:
+            if conn.execute("SELECT 1 FROM link_folders WHERE name = ?", (name,)).fetchone():
+                return self.fail(409, "같은 이름의 폴더가 이미 있어요")
+            conn.execute("INSERT INTO link_folders (id, name, created_at) VALUES (:id, :name, :created_at)", row)
+        self.send_json({"folder": {"id": row["id"], "name": name}}, 201)
+
+    def rename_link_folder(self, folder_id):
+        data = self.read_json()
+        if data is None:
+            return
+        name = one_line(data.get("name"), 30)
+        if not name:
+            return self.fail(400, "폴더 이름을 입력해 주세요")
+        with db() as conn:
+            if conn.execute("SELECT 1 FROM link_folders WHERE name = ? AND id != ?", (name, folder_id)).fetchone():
+                return self.fail(409, "같은 이름의 폴더가 이미 있어요")
+            done = conn.execute("UPDATE link_folders SET name = ? WHERE id = ?", (name, folder_id)).rowcount
+        if not done:
+            return self.fail(404, "이미 삭제됐거나 없는 폴더예요")
+        self.send_json({"ok": True})
+
+    def delete_link_folder(self, folder_id):
+        with db() as conn:   # 안의 즐겨찾기는 지우지 않고 미분류로 보낸다
+            conn.execute("UPDATE links SET folder_id = NULL WHERE folder_id = ?", (folder_id,))
+            done = conn.execute("DELETE FROM link_folders WHERE id = ?", (folder_id,)).rowcount
+        if not done:
+            return self.fail(404, "이미 삭제됐거나 없는 폴더예요")
+        self.send_json({"ok": True})
+
+    def update_link(self, link_id):
+        data = self.read_json()
+        if data is None:
+            return
+        sets, args = [], []
+        if "title" in data:
+            title = one_line(data.get("title"), 40)
+            if not title:
+                return self.fail(400, "이름을 입력해 주세요")
+            sets.append("title = ?"); args.append(title)
+        if "url" in data:
+            url = self.clean_url(data.get("url"))
+            if not url:
+                return self.fail(400, "주소를 확인해 주세요 (http 또는 https)")
+            sets.append("url = ?"); args.append(url)
+        with db() as conn:
+            if "folder_id" in data:
+                fid = data.get("folder_id") or None
+                if fid is not None and not conn.execute("SELECT 1 FROM link_folders WHERE id = ?", (str(fid),)).fetchone():
+                    return self.fail(400, "없는 폴더예요")
+                sets.append("folder_id = ?"); args.append(fid)
+            if not sets:
+                return self.fail(400, "바꿀 내용이 없어요")
+            done = conn.execute(f"UPDATE links SET {', '.join(sets)} WHERE id = ?", (*args, link_id)).rowcount
+        if not done:
+            return self.fail(404, "이미 삭제됐거나 없는 즐겨찾기예요")
+        self.send_json({"ok": True})
 
     def create_link(self):
         data = self.read_json()
@@ -129,7 +207,10 @@ class TodosMixin:
         if not re.fullmatch(r"https?://[^\s\"<>]{1,2000}", url):
             return self.fail(400, "주소를 확인해 주세요 (http 또는 https)")
         title = one_line(data.get("title"), 40) or urlparse(url).hostname or url
-        row = {"id": uuid.uuid4().hex[:12], "title": title, "url": url, "created_at": now_iso()}
+        folder_id = data.get("folder_id") or None
+        row = {"id": uuid.uuid4().hex[:12], "title": title, "url": url, "created_at": now_iso(), "folder_id": folder_id}
         with db() as conn:
-            conn.execute("INSERT INTO links (id, title, url, created_at) VALUES (:id, :title, :url, :created_at)", row)
+            if folder_id is not None and not conn.execute("SELECT 1 FROM link_folders WHERE id = ?", (str(folder_id),)).fetchone():
+                return self.fail(400, "없는 폴더예요")
+            conn.execute("INSERT INTO links (id, title, url, created_at, folder_id) VALUES (:id, :title, :url, :created_at, :folder_id)", row)
         self.send_json({"link": row}, 201)

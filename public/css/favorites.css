@@ -40,3 +40,42 @@
 .link-tile:hover .link-go { opacity: 1; }
 .link-tile .icon-btn-sm { top: auto; bottom: 6px; transform: none; }
 .link-add { min-height: 72px; border-radius: 14px; font-size: 15px; }
+
+/* ---- 즐겨찾기: 고객사 폴더(왼쪽) + 사이트 타일(오른쪽) ---- */
+.fav { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 18px; align-items: start; }
+.fav-folders { display: flex; flex-direction: column; gap: 4px; padding-right: 16px; border-right: 1px solid rgba(167, 139, 250, .22); min-height: 120px; }
+.fav-folder { position: relative; display: flex; align-items: center; gap: 2px; border-radius: 11px; border: 1px solid transparent; transition: background .15s, border-color .15s; }
+.fav-folder:hover { background: rgba(167, 139, 250, .1); }
+.fav-folder.is-on { background: linear-gradient(135deg, #7C3AED, #5B3FD0); border-color: rgba(196, 181, 253, .45); box-shadow: 0 8px 18px -10px rgba(124, 58, 237, .9); }
+.fav-folder.drop-over { border-color: #C4B5FD; background: rgba(167, 139, 250, .25); outline: 2px dashed #C4B5FD; outline-offset: -2px; }
+.fav-folder-btn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 10px 12px; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 700; text-align: left; cursor: pointer; border-radius: 11px; }
+.fav-folder.is-on .fav-folder-btn { color: #fff; }
+.fav-folder-btn svg { flex: none; width: 18px; height: 18px; opacity: .85; }
+.fav-folder-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fav-folder-n { flex: none; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, .1); font-size: 12px; font-weight: 700; text-align: center; color: var(--ink-3); }
+.fav-folder.is-on .fav-folder-n { background: rgba(255, 255, 255, .22); color: #fff; }
+.fav-folder .icon-btn-sm { position: static; flex: none; width: 24px; height: 24px; opacity: 0; transform: none; transition: opacity .15s; }
+.fav-folder.is-on .icon-btn-sm { color: #fff; }
+.fav-folder:hover .icon-btn-sm, .fav-folder .icon-btn-sm:focus-visible { opacity: 1; }
+.fav-folder:hover .fav-folder-n { display: none; }
+@media (hover: none) { .fav-folder .icon-btn-sm { opacity: .7; } }
+.fav-folder-add { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; padding: 9px 12px; border: 1.5px dashed rgba(167, 139, 250, .35); border-radius: 11px; background: transparent; color: var(--ink-3); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.fav-folder-add svg { width: 16px; height: 16px; }
+.fav-folder-add:hover, .fav-folder-add:focus-visible { border-color: #A78BFA; color: #C4B5FD; background: rgba(167, 139, 250, .08); }
+.fav-folder-input { width: 100%; margin-top: 6px; padding: 9px 12px; font-size: 14.5px; font-weight: 700; }
+.fav-main { min-width: 0; }
+.fav-head { display: flex; align-items: center; margin-bottom: 14px; }
+.fav-title { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: .01em; color: #F2F4FB; }
+:root[data-theme="light"] .fav-title { color: var(--ink); }
+.fav-main .link-tiles { display: grid; }
+.fav-main .empty-inline { grid-column: 1 / -1; }
+@media (max-width: 760px) {
+  .fav { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .fav-folders { flex-direction: row; overflow-x: auto; padding: 0 0 10px; border-right: 0; border-bottom: 1px solid rgba(167, 139, 250, .22); min-height: 0; }
+  .fav-folder { flex: none; }
+  .fav-folder-btn { padding: 8px 12px; }
+  .fav-folder-add { flex: none; margin-top: 0; white-space: nowrap; }
+  .fav-folder-input { width: 150px; flex: none; margin-top: 0; }
+  .fav-folder .icon-btn-sm { display: none; }
+  .fav-folder:hover .fav-folder-n { display: inline-block; }
+}

@@ -68,13 +68,19 @@ function renderHome(menu) {
 
       <article class="card span-2" data-card="links">
         <div class="card-head"><h2 class="card-title">즐겨찾기 <span class="muted" id="linkCount"></span></h2></div>
-        <div class="link-tiles" id="links"></div>
-        <form class="inline-form link-form" id="linkForm" hidden>
-          <input class="field" id="linkTitle" type="text" maxlength="40" placeholder="이름" aria-label="즐겨찾기 이름" autocomplete="off">
-          <input class="field" id="linkUrl" type="text" placeholder="주소 (예: naver.com)" aria-label="즐겨찾기 주소" autocomplete="off" required>
-          <button class="btn btn-soft" type="submit">추가</button>
-          <button class="btn btn-ghost" type="button" id="linkCancel">취소</button>
-        </form>
+        <div class="fav">
+          <nav class="fav-folders" id="favFolders" aria-label="고객사 폴더"></nav>
+          <div class="fav-main">
+            <div class="fav-head"><h3 class="fav-title" id="favTitle"></h3></div>
+            <div class="link-tiles" id="links"></div>
+            <form class="inline-form link-form" id="linkForm" hidden>
+              <input class="field" id="linkTitle" type="text" maxlength="40" placeholder="이름" aria-label="즐겨찾기 이름" autocomplete="off">
+              <input class="field" id="linkUrl" type="text" placeholder="주소 (예: naver.com)" aria-label="즐겨찾기 주소" autocomplete="off" required>
+              <button class="btn btn-soft" type="submit">추가</button>
+              <button class="btn btn-ghost" type="button" id="linkCancel">취소</button>
+            </form>
+          </div>
+        </div>
       </article>
       <article class="card" data-card="system">
         <div class="card-head"><h2 class="card-title">서버 상태</h2><span class="muted" id="sysUp"></span></div>
@@ -237,33 +243,54 @@ function mountHome() {
     } catch (err) { toast(err.message, true); }
   });
 
-  // 즐겨찾기
-  // 순서는 이 브라우저에만 저장 (localStorage). 저장 불가 환경이면 기본 순서로 보입니다.
-  const readLinkOrder = () => { try { const v = JSON.parse(localStorage.getItem('link-order')); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
-  const writeLinkOrder = (ids) => { try { localStorage.setItem('link-order', JSON.stringify(ids)); } catch (e) { /* 무시 */ } };
+  // 즐겨찾기: 고객사(폴더) → 사이트. 폴더·사이트는 서버에, 사이트 순서와 마지막으로 연 폴더는 이 브라우저(localStorage)에 저장합니다.
+  const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 무시 */ } };
+  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
+  const tint = (t) => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.codePointAt(0)) % 6; return h; };
+  const NONE = 'none';   // 미분류
+  let fav = { folders: [], links: [] };
+  let curFolder = lsGet('link-folder', '');
+  const inFolder = (l, f) => (f === NONE ? !l.folder_id : l.folder_id === f);
+
+  const renderLinks = () => {
+    const { folders, links } = fav;
+    const loose = links.filter((l) => !l.folder_id);
+    const list = [...folders.map((f) => ({ id: f.id, name: f.name, own: true })), ...(loose.length ? [{ id: NONE, name: '미분류', own: false }] : [])];
+    if (!list.some((f) => f.id === curFolder)) curFolder = list.length ? list[0].id : '';
+    lsSet('link-folder', curFolder);
+    const cnt = $('#linkCount'); if (cnt) cnt.textContent = links.length ? `${links.length}개` : '';
+    $('#favFolders').innerHTML = list.map((f) => `
+      <div class="fav-folder${f.id === curFolder ? ' is-on' : ''}" data-f="${f.id}">
+        <button class="fav-folder-btn" type="button" data-folder="${f.id}" ${f.id === curFolder ? 'aria-current="true"' : ''}>${icon('folder')}<span class="fav-folder-name">${esc(f.name)}</span><span class="fav-folder-n">${links.filter((l) => inFolder(l, f.id)).length}</span></button>
+        ${f.own ? `<button class="icon-btn icon-btn-sm" type="button" data-folder-edit="${f.id}" aria-label="${esc(f.name)} 이름 바꾸기" title="이름 바꾸기">${icon('edit')}</button>
+        <button class="icon-btn icon-btn-sm" type="button" data-folder-del="${f.id}" aria-label="${esc(f.name)} 폴더 삭제" title="폴더 삭제">${icon('close')}</button>` : ''}
+      </div>`).join('') + `<button class="fav-folder-add" type="button" id="folderAdd">${icon('plus')} 폴더</button>`;
+    const cur = list.find((f) => f.id === curFolder);
+    $('#favTitle').textContent = cur ? cur.name : '';
+    if (!cur) { fill('#links', '<p class="empty-inline">+ 폴더를 눌러 고객사를 만들고, 사이트를 모아 보세요.</p>'); return; }
+    const rank = new Map(lsGet('link-order', []).map((id, i) => [id, i]));
+    const mine = links.filter((l) => inFolder(l, curFolder)).map((l, i) => [l, rank.has(l.id) ? rank.get(l.id) : 1e9 + i]).sort((a, b) => a[1] - b[1]).map(([l]) => l);
+    fill('#links', mine.map((l) => `
+      <div class="link-tile" draggable="true" data-id="${l.id}">
+        <a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" draggable="false" title="${esc(l.url)}">
+          <span class="link-icon" data-c="${tint(host(l.url))}">${esc([...l.title][0].toUpperCase())}</span>
+          <span class="link-text"><span class="link-name">${esc(l.title)}</span><span class="link-host">${esc(host(l.url))}</span></span><span class="link-go" aria-hidden="true">↗</span>
+        </a>
+        <button class="icon-btn icon-btn-sm" type="button" data-link-del="${l.id}" aria-label="${esc(l.title)} 즐겨찾기 삭제" title="삭제">${icon('close')}</button>
+      </div>`).join('') + `<button class="link-add" type="button" id="linkAdd">${icon('plus')} 사이트 추가</button>`);
+  };
   const loadLinks = async () => {
     try {
-      const { links: fetched } = await api('/links');
-      // 저장된 순서로 정렬 — 목록에 없는 새 링크는 맨 뒤(서버 순서 유지), 사라진 id는 정리
-      const rank = new Map(readLinkOrder().map((id, i) => [id, i]));
-      const at = (l, i) => (rank.has(l.id) ? rank.get(l.id) : 1e9 + i);
-      const links = fetched.map((l, i) => [l, at(l, i)]).sort((a, b) => a[1] - b[1]).map(([l]) => l);
-      writeLinkOrder(links.map((l) => l.id));
-      const cnt = $('#linkCount'); if (cnt) cnt.textContent = links.length ? `${links.length}개` : '';
-      const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
-      const tint = (t) => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.codePointAt(0)) % 6; return h; };
-      fill('#links', links.map((l) => `
-        <div class="link-tile" draggable="true" data-id="${l.id}">
-          <a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" draggable="false" title="${esc(l.url)}">
-            <span class="link-icon" data-c="${tint(host(l.url))}">${esc([...l.title][0].toUpperCase())}</span>
-            <span class="link-text"><span class="link-name">${esc(l.title)}</span><span class="link-host">${esc(host(l.url))}</span></span><span class="link-go" aria-hidden="true">↗</span>
-          </a>
-          <button class="icon-btn icon-btn-sm" type="button" data-link-del="${l.id}" aria-label="${esc(l.title)} 즐겨찾기 삭제" title="삭제">${icon('close')}</button>
-        </div>`).join('') + `<button class="link-add" type="button" id="linkAdd">${icon('plus')} 추가</button>`);
+      const d = await api('/links');
+      fav = { folders: d.folders || [], links: d.links || [] };
+      renderLinks();
     } catch (e) { fill('#links', errLine(e)); }
   };
-  // 마우스로 끌어서 순서 바꾸기 (타일은 다시 그려지므로 컨테이너에 이벤트 위임)
+
+  // 사이트 타일: 같은 폴더 안에서는 끌어서 순서 변경, 왼쪽 폴더 위에 놓으면 그 폴더로 이동
   const linksBox = $('#links');
+  const foldersBox = $('#favFolders');
   let dragTile = null;
   linksBox.addEventListener('dragstart', (e) => {
     const tile = e.target.closest('.link-tile');
@@ -284,11 +311,75 @@ function mountHome() {
   });
   linksBox.addEventListener('drop', (e) => e.preventDefault());
   linksBox.addEventListener('dragend', () => {
+    foldersBox.querySelectorAll('.drop-over').forEach((n) => n.classList.remove('drop-over'));
     if (!dragTile) return;
     dragTile.classList.remove('dragging');
+    const ids = [...linksBox.querySelectorAll('.link-tile')].map((t) => t.dataset.id);
     dragTile = null;
-    writeLinkOrder([...linksBox.querySelectorAll('.link-tile')].map((t) => t.dataset.id));
+    lsSet('link-order', [...new Set([...ids, ...lsGet('link-order', [])])]);
   });
+  foldersBox.addEventListener('dragover', (e) => {
+    const f = e.target.closest('.fav-folder');
+    if (!dragTile || !f) return;
+    e.preventDefault();
+    foldersBox.querySelectorAll('.drop-over').forEach((n) => n.classList.remove('drop-over'));
+    f.classList.add('drop-over');
+  });
+  foldersBox.addEventListener('dragleave', (e) => { const f = e.target.closest('.fav-folder'); if (f && !f.contains(e.relatedTarget)) f.classList.remove('drop-over'); });
+  foldersBox.addEventListener('drop', async (e) => {
+    const f = e.target.closest('.fav-folder');
+    if (!dragTile || !f) return;
+    e.preventDefault();
+    const id = dragTile.dataset.id, target = f.dataset.f;
+    try { await api(`/links/${id}`, jsonBody({ folder_id: target === NONE ? null : target })); toast('사이트를 옮겼어요'); loadLinks(); }
+    catch (err) { toast(err.message, true); }
+  });
+
+  // 폴더: 선택 · 만들기 · 이름 바꾸기 · 삭제
+  const startFolderInput = (value, onDone) => {
+    const input = document.createElement('input');
+    input.className = 'field fav-folder-input'; input.type = 'text'; input.maxLength = 30; input.value = value; input.placeholder = '고객사 이름';
+    input.setAttribute('aria-label', '폴더 이름');
+    let finished = false;
+    const done = (ok) => { if (finished) return; finished = true; const v = input.value.trim(); input.remove(); onDone(ok && v ? v : null); };
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(true); else if (e.key === 'Escape') done(false); });
+    input.addEventListener('blur', () => done(true));
+    return input;
+  };
+  foldersBox.addEventListener('click', async (e) => {
+    const pick = e.target.closest('[data-folder]');
+    const edit = e.target.closest('[data-folder-edit]');
+    const del = e.target.closest('[data-folder-del]');
+    if (pick) { curFolder = pick.dataset.folder; lsSet('link-folder', curFolder); closeLinkForm(); renderLinks(); return; }
+    if (e.target.closest('#folderAdd')) {
+      const btn = $('#folderAdd');
+      const input = startFolderInput('', async (name) => {
+        if (!name) { renderLinks(); return; }
+        try { const { folder } = await api('/link-folders', jsonBody({ name })); curFolder = folder.id; lsSet('link-folder', curFolder); await loadLinks(); }
+        catch (err) { toast(err.message, true); renderLinks(); }
+      });
+      btn.replaceWith(input); input.focus();
+      return;
+    }
+    if (edit) {
+      const row = edit.closest('.fav-folder');
+      const f = fav.folders.find((x) => x.id === edit.dataset.folderEdit);
+      const input = startFolderInput(f.name, async (name) => {
+        if (!name || name === f.name) { renderLinks(); return; }
+        try { await api(`/link-folders/${f.id}`, jsonBody({ name })); await loadLinks(); }
+        catch (err) { toast(err.message, true); renderLinks(); }
+      });
+      row.replaceChildren(input); input.focus(); input.select();
+      return;
+    }
+    if (del) {
+      const f = fav.folders.find((x) => x.id === del.dataset.folderDel);
+      if (!(await confirmDelete(f.name, '즐겨찾기 폴더'))) return;
+      try { await api(`/link-folders/${f.id}`, { method: 'DELETE' }); toast('폴더를 삭제했어요'); await loadLinks(); }
+      catch (err) { toast(err.message, true); }
+    }
+  });
+
   const linkForm = $('#linkForm');
   const closeLinkForm = () => { linkForm.hidden = true; $('#linkTitle').value = ''; $('#linkUrl').value = ''; };
   $('#linkCancel').addEventListener('click', closeLinkForm);
@@ -303,7 +394,7 @@ function mountHome() {
   $('#linkForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
-      await api('/links', jsonBody({ title: $('#linkTitle').value, url: $('#linkUrl').value }));
+      await api('/links', jsonBody({ title: $('#linkTitle').value, url: $('#linkUrl').value, folder_id: curFolder && curFolder !== NONE ? curFolder : null }));
       closeLinkForm();
       loadLinks();
     } catch (err) { toast(err.message, true); }

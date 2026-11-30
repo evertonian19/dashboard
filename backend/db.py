@@ -56,6 +56,9 @@ def init_schema():
             CREATE TABLE IF NOT EXISTS links (
                 id TEXT PRIMARY KEY, title TEXT NOT NULL, url TEXT NOT NULL, created_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS link_folders (
+                id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS logins (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, ip TEXT NOT NULL,
                 username TEXT NOT NULL, ok INTEGER NOT NULL
@@ -65,7 +68,8 @@ def init_schema():
         for table, column, decl in (("posts", "category_id", "TEXT"), ("posts", "deleted_at", "TEXT"),
                                     ("posts", "pinned", "INTEGER NOT NULL DEFAULT 0"),
                                     ("posts", "updated_at", "TEXT"), ("files", "deleted_at", "TEXT"),
-                                    ("files", "title", "TEXT"), ("files", "note", "TEXT")):
+                                    ("files", "title", "TEXT"), ("files", "note", "TEXT"),
+                                    ("links", "folder_id", "TEXT")):
             if column not in [r[1] for r in conn.execute(f"PRAGMA table_info({table})")]:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
 
