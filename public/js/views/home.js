@@ -262,9 +262,8 @@ function mountHome() {
     const cnt = $('#linkCount'); if (cnt) cnt.textContent = links.length ? `${links.length}개` : '';
     $('#favFolders').innerHTML = list.map((f) => `
       <div class="fav-folder${f.id === curFolder ? ' is-on' : ''}" data-f="${f.id}">
-        <button class="fav-folder-btn" type="button" data-folder="${f.id}" ${f.id === curFolder ? 'aria-current="true"' : ''}>${icon('folder')}<span class="fav-folder-name">${esc(f.name)}</span><span class="fav-folder-n">${links.filter((l) => inFolder(l, f.id)).length}</span></button>
-        ${f.own ? `<button class="icon-btn icon-btn-sm" type="button" data-folder-edit="${f.id}" aria-label="${esc(f.name)} 이름 바꾸기" title="이름 바꾸기">${icon('edit')}</button>
-        <button class="icon-btn icon-btn-sm" type="button" data-folder-del="${f.id}" aria-label="${esc(f.name)} 폴더 삭제" title="폴더 삭제">${icon('close')}</button>` : ''}
+        <button class="fav-folder-btn" type="button" data-folder="${f.id}" title="${esc(f.name)}" ${f.id === curFolder ? 'aria-current="true"' : ''}>${icon('folder')}<span class="fav-folder-name">${esc(f.name)}</span></button>
+        <span class="fav-folder-side"><span class="fav-folder-n" data-folder="${f.id}">${links.filter((l) => inFolder(l, f.id)).length}</span>${f.own ? `<span class="fav-folder-tools"><button class="icon-btn icon-btn-sm" type="button" data-folder-edit="${f.id}" aria-label="${esc(f.name)} 이름 바꾸기" title="이름 바꾸기">${icon('edit')}</button><button class="icon-btn icon-btn-sm" type="button" data-folder-del="${f.id}" aria-label="${esc(f.name)} 폴더 삭제" title="폴더 삭제">${icon('close')}</button></span>` : ''}</span>
       </div>`).join('') + `<button class="fav-folder-add" type="button" id="folderAdd">${icon('plus')} 폴더</button>`;
     const cur = list.find((f) => f.id === curFolder);
     $('#favTitle').textContent = cur ? cur.name : '';
