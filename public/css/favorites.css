@@ -136,3 +136,6 @@
 .icon-pop-name { max-width: 100%; font-size: 11px; font-weight: 600; line-height: 1.2; text-align: center; overflow-wrap: anywhere; color: #C9CEDE; }
 .icon-pop-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .icon-pop-actions .spacer { flex: 1; }
+
+/* 아이콘 편집 팝오버: 카드 밖(body)에 띄우는 fixed 요소 */
+.icon-pop { position: fixed; z-index: 1000; max-height: calc(100vh - 16px); overflow-y: auto; }

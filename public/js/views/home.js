@@ -80,7 +80,6 @@ function renderHome(menu) {
               <button class="btn btn-soft" type="submit">추가</button>
               <button class="btn btn-ghost" type="button" id="linkCancel">취소</button>
             </form>
-            <div class="icon-pop" id="iconPop" hidden></div>
           </div>
         </div>
       </article>
@@ -383,7 +382,11 @@ function mountHome() {
   });
 
   // 아이콘 편집 팝오버: 글자/이모지 직접 입력, 자주 쓰는 이모지, 서비스 아이콘 중에서 고른다
-  const iconPop = $('#iconPop');
+  // 카드의 overflow:hidden 에 잘리지 않도록 body 에 붙인 fixed 요소로 띄운다
+  const iconPop = document.createElement('div');
+  iconPop.className = 'icon-pop'; iconPop.id = 'iconPop'; iconPop.hidden = true;
+  document.body.appendChild(iconPop);
+  lifecycle.cleanups.push(() => iconPop.remove());
   let iconEdit = null;   // { id, draft }
   function closeIconPop() { iconEdit = null; if (iconPop) { iconPop.hidden = true; iconPop.innerHTML = ''; } }
   const popPreview = () => {
@@ -405,13 +408,15 @@ function mountHome() {
       <div class="icon-pop-actions"><button class="btn btn-ghost" type="button" data-pick-auto>자동으로</button><span class="spacer"></span><button class="btn btn-ghost" type="button" id="iconCancel">취소</button><button class="btn btn-soft" type="button" id="iconSave">저장</button></div>`;
     iconPop.hidden = false;
     popPreview();
-    // 눌린 아이콘 칸 바로 아래에 띄운다 (오른쪽이 넘치면 안쪽으로 당김)
-    const box = iconPop.offsetParent.getBoundingClientRect(), r = anchor.getBoundingClientRect();
-    const w = Math.min(340, box.width);
+    // 눌린 아이콘 칸 아래(모자라면 위)에 띄우고, 화면 가장자리에서 8px 안쪽으로 맞춘다
+    const r = anchor.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+    const w = Math.min(340, vw - 16);
     iconPop.style.width = `${w}px`;
-    iconPop.style.left = `${Math.max(0, Math.min(r.left - box.left, box.width - w))}px`;
-    iconPop.style.top = `${r.bottom - box.top + 8}px`;
-    $('#iconText').focus();
+    iconPop.style.left = `${Math.max(8, Math.min(r.left, vw - w - 8))}px`;
+    const h = iconPop.offsetHeight;
+    const top = h <= vh - r.bottom - 16 ? r.bottom + 8 : (h <= r.top - 16 ? r.top - 8 - h : vh - h - 8);
+    iconPop.style.top = `${Math.max(8, top)}px`;
+    $('#iconText').focus({ preventScroll: true });
   };
   linksBox.addEventListener('click', (e) => {
     const ic = e.target.closest('[data-icon-edit]');
@@ -446,8 +451,11 @@ function mountHome() {
     else if (e.key === 'Enter' && e.target.id === 'iconText') { e.preventDefault(); $('#iconSave').click(); }
   });
   const onDocClick = (e) => { if (iconEdit && !e.target.closest('#iconPop, [data-icon-edit]')) closeIconPop(); };
+  const onViewChange = (e) => { if (iconEdit && !(e.target instanceof Node && iconPop.contains(e.target))) closeIconPop(); };   // 화면이 움직이면 닫는다 (팝오버 안 스크롤은 제외)
   document.addEventListener('click', onDocClick);
-  lifecycle.cleanups.push(() => document.removeEventListener('click', onDocClick));
+  window.addEventListener('scroll', onViewChange, true);
+  window.addEventListener('resize', onViewChange);
+  lifecycle.cleanups.push(() => { document.removeEventListener('click', onDocClick); window.removeEventListener('scroll', onViewChange, true); window.removeEventListener('resize', onViewChange); });
 
   const linkForm = $('#linkForm');
   const closeLinkForm = () => { linkForm.hidden = true; $('#linkTitle').value = ''; $('#linkUrl').value = ''; };
