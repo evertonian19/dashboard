@@ -3,3 +3,40 @@
 .link-tile.dragging { opacity: .45; outline: 2px dashed var(--blue-glow); outline-offset: -2px; cursor: grabbing; }
 .link-tile a { cursor: inherit; }
 .link-hint { margin: 10px 2px 0; font-size: 12px; }
+
+/* ---- 즐겨찾기: 작은 타일(이름 + 주소) · 추가 타일 ---- */
+.link-tiles { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.link-tile { min-height: 56px; border: 1px solid rgba(167, 139, 250, .16); border-radius: 12px; background: rgba(255, 255, 255, .04); transition: transform .15s, border-color .15s, background .15s; }
+.link-tile:hover { transform: translateY(-1px); background: rgba(167, 139, 250, .1); border-color: rgba(167, 139, 250, .5); }
+.link-tile a { align-items: center; gap: 11px; padding: 9px 34px 9px 10px; border-radius: 12px; }
+.link-icon { --cc: #8B7CF6; width: 36px; height: 36px; border-radius: 10px; font-size: 15px; font-weight: 800; background: linear-gradient(145deg, #2F3546, #1A1E29); border: 1px solid color-mix(in srgb, var(--cc) 45%, transparent); color: color-mix(in srgb, var(--cc) 55%, #fff); box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 0 12px -4px color-mix(in srgb, var(--cc) 55%, transparent); }
+.link-icon[data-c="0"] { --cc: #8B7CF6; } .link-icon[data-c="1"] { --cc: #6366D1; } .link-icon[data-c="2"] { --cc: #9A6BC4; }
+.link-icon[data-c="3"] { --cc: #6B86B8; } .link-icon[data-c="4"] { --cc: #8691A8; } .link-icon[data-c="5"] { --cc: #B07AA8; }
+.link-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.link-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; color: var(--ink); }
+.link-host { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; font-size: 11.5px; font-weight: 500; color: var(--ink-3); }
+.link-tile .icon-btn-sm { right: 4px; opacity: 0; transition: opacity .15s; }
+.link-tile:hover .icon-btn-sm, .link-tile .icon-btn-sm:focus-visible { opacity: 1; }
+@media (hover: none) { .link-tile .icon-btn-sm { opacity: .7; } }
+.link-add { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 56px; border: 1.5px dashed rgba(167, 139, 250, .35); border-radius: 12px; background: transparent; color: var(--ink-3); font-size: 14px; font-weight: 600; cursor: pointer; transition: border-color .15s, color .15s, background .15s; }
+.link-add svg { width: 16px; height: 16px; }
+.link-add:hover, .link-add:focus-visible { border-color: #A78BFA; color: #C4B5FD; background: rgba(167, 139, 250, .08); }
+.link-form { margin-top: 12px; }
+.link-form[hidden] { display: none; }
+.card-title .muted { margin-left: 6px; font-size: 12px; font-weight: 600; }
+
+/* ---- 즐겨찾기: 전체 폭 · 크고 선명한 타일 ---- */
+[data-card="links"] { grid-column: 1 / -1; }
+[data-card="links"] .card-title { font-size: 17px; letter-spacing: .02em; }
+.link-tiles { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.link-tile { min-height: 72px; border-radius: 14px; border: 1px solid rgba(167, 139, 250, .2); background: linear-gradient(180deg, rgba(167, 139, 250, .1), rgba(255, 255, 255, .03)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
+.link-tile:hover { transform: translateY(-1px); background: linear-gradient(180deg, rgba(167, 139, 250, .18), rgba(255, 255, 255, .05)); border-color: rgba(196, 181, 253, .6); }
+.link-tile a { gap: 14px; padding: 14px 40px 14px 14px; border-radius: 14px; }
+.link-icon { width: 46px; height: 46px; border-radius: 13px; font-size: 19px; }
+.link-tile:hover .link-icon { box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 18px -2px color-mix(in srgb, var(--cc) 75%, transparent); }
+.link-name { font-size: 16px; font-weight: 750; color: #F2F4FB; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; }
+.link-host { margin-top: 3px; font-size: 12.5px; color: #98A0B6; }
+.link-go { position: absolute; right: 14px; top: 10px; font-size: 14px; font-weight: 700; color: #C4B5FD; opacity: 0; transition: opacity .15s; }
+.link-tile:hover .link-go { opacity: 1; }
+.link-tile .icon-btn-sm { top: auto; bottom: 6px; transform: none; }
+.link-add { min-height: 72px; border-radius: 14px; font-size: 15px; }

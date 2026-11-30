@@ -67,13 +67,13 @@ function renderHome(menu) {
       </article>
 
       <article class="card span-2" data-card="links">
-        <div class="card-head"><h2 class="card-title">즐겨찾기</h2></div>
+        <div class="card-head"><h2 class="card-title">즐겨찾기 <span class="muted" id="linkCount"></span></h2></div>
         <div class="link-tiles" id="links"></div>
-        <p class="muted link-hint" id="linkHint" hidden>타일을 끌어서 순서를 바꿀 수 있어요</p>
-        <form class="inline-form" id="linkForm">
+        <form class="inline-form link-form" id="linkForm" hidden>
           <input class="field" id="linkTitle" type="text" maxlength="40" placeholder="이름" aria-label="즐겨찾기 이름" autocomplete="off">
           <input class="field" id="linkUrl" type="text" placeholder="주소 (예: naver.com)" aria-label="즐겨찾기 주소" autocomplete="off" required>
           <button class="btn btn-soft" type="submit">추가</button>
+          <button class="btn btn-ghost" type="button" id="linkCancel">취소</button>
         </form>
       </article>
       <article class="card" data-card="system">
@@ -249,14 +249,17 @@ function mountHome() {
       const at = (l, i) => (rank.has(l.id) ? rank.get(l.id) : 1e9 + i);
       const links = fetched.map((l, i) => [l, at(l, i)]).sort((a, b) => a[1] - b[1]).map(([l]) => l);
       writeLinkOrder(links.map((l) => l.id));
-      const hint = $('#linkHint'); if (hint) hint.hidden = links.length < 2;
-      fill('#links', links.length ? links.map((l) => `
-        <div class="link-tile" draggable="true" data-id="${l.id}" title="끌어서 순서 변경">
+      const cnt = $('#linkCount'); if (cnt) cnt.textContent = links.length ? `${links.length}개` : '';
+      const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
+      const tint = (t) => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.codePointAt(0)) % 6; return h; };
+      fill('#links', links.map((l) => `
+        <div class="link-tile" draggable="true" data-id="${l.id}">
           <a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" draggable="false" title="${esc(l.url)}">
-            <span class="link-icon">${esc([...l.title][0].toUpperCase())}</span><span class="link-name">${esc(l.title)}</span>
+            <span class="link-icon" data-c="${tint(host(l.url))}">${esc([...l.title][0].toUpperCase())}</span>
+            <span class="link-text"><span class="link-name">${esc(l.title)}</span><span class="link-host">${esc(host(l.url))}</span></span><span class="link-go" aria-hidden="true">↗</span>
           </a>
           <button class="icon-btn icon-btn-sm" type="button" data-link-del="${l.id}" aria-label="${esc(l.title)} 즐겨찾기 삭제" title="삭제">${icon('close')}</button>
-        </div>`).join('') : '<p class="empty-inline">자주 가는 사이트를 추가해 보세요.</p>');
+        </div>`).join('') + `<button class="link-add" type="button" id="linkAdd">${icon('plus')} 추가</button>`);
     } catch (e) { fill('#links', errLine(e)); }
   };
   // 마우스로 끌어서 순서 바꾸기 (타일은 다시 그려지므로 컨테이너에 이벤트 위임)
@@ -286,7 +289,12 @@ function mountHome() {
     dragTile = null;
     writeLinkOrder([...linksBox.querySelectorAll('.link-tile')].map((t) => t.dataset.id));
   });
+  const linkForm = $('#linkForm');
+  const closeLinkForm = () => { linkForm.hidden = true; $('#linkTitle').value = ''; $('#linkUrl').value = ''; };
+  $('#linkCancel').addEventListener('click', closeLinkForm);
+  linkForm.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLinkForm(); });
   $('#links').addEventListener('click', async (e) => {
+    if (e.target.closest('#linkAdd')) { linkForm.hidden = false; $('#linkTitle').focus(); return; }
     const btn = e.target.closest('[data-link-del]');
     if (!btn) return;
     try { await api(`/links/${btn.dataset.linkDel}`, { method: 'DELETE' }); loadLinks(); }
@@ -296,7 +304,7 @@ function mountHome() {
     e.preventDefault();
     try {
       await api('/links', jsonBody({ title: $('#linkTitle').value, url: $('#linkUrl').value }));
-      $('#linkTitle').value = ''; $('#linkUrl').value = '';
+      closeLinkForm();
       loadLinks();
     } catch (err) { toast(err.message, true); }
   });
