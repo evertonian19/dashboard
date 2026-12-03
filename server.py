@@ -24,6 +24,7 @@ from backend.bootstrap import init
 from backend.config import DATA, HOST, PORT
 from backend.jobs import housekeeping
 from backend.mail import mail_poller
+from backend.usage import statusline_watchdog
 
 
 if __name__ == "__main__":
@@ -38,6 +39,7 @@ if __name__ == "__main__":
     init()
     threading.Thread(target=mail_poller, daemon=True).start()
     threading.Thread(target=housekeeping, daemon=True).start()
+    threading.Thread(target=statusline_watchdog, daemon=True).start()
     threading.Thread(target=ios_app.warm, daemon=True).start()
     httpd = ThreadingHTTPServer((HOST, PORT), Handler)
     httpd.daemon_threads = True

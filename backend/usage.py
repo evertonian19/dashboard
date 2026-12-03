@@ -3,6 +3,7 @@ import glob
 import json
 import os
 import threading
+import time
 from datetime import datetime, timedelta, timezone
 
 from backend.config import CLAUDE_DIR
@@ -20,9 +21,94 @@ from backend.config import CLAUDE_DIR
 # Without (1) the window is estimated from the logs and labelled as such.
 # ---------------------------------------------------------------------------
 USAGE_FILE = os.environ.get("CLAUDE_USAGE_FILE", os.path.expanduser("~/.claude/dashboard-usage.json"))
+CLAUDE_SETTINGS = os.environ.get("CLAUDE_SETTINGS_FILE", os.path.expanduser("~/.claude/settings.json"))
+STATUS_WRAPPER = os.environ.get("CLAUDE_STATUSLINE_WRAPPER", os.path.expanduser("~/.claude/statusline-wrapper.sh"))
+# A status line command that contains one of these still feeds the dashboard.
+STATUS_MARKERS = ("statusline-wrapper.sh", "statusline-dashboard.py")
 WINDOW = timedelta(hours=5)
 _usage_lock = threading.Lock()
 _log_cache = {}  # path -> {"pos": bytes already parsed, "seen": {(msg id, request id): entry}}
+
+
+# ---------------------------------------------------------------------------
+# Status line watchdog. The official limits only reach the dashboard through the
+# Claude Code status line, so anything that replaces `statusLine` in settings.json
+# (/hud, a plugin update, a manual edit) silently stops them. The watchdog notices
+# and puts the wrapper (usage writer + claude-hud) back; it touches that one key only.
+# ---------------------------------------------------------------------------
+_health = {"status_line_ok": None, "repaired_at": None, "repair_error": None, "checked_at": None}
+_sessions_cache = {"at": 0.0, "n": None}
+
+
+def check_status_line(repair=True):
+    """Check settings.json and restore the status line when it no longer feeds the dashboard."""
+    _health["checked_at"] = time.time()
+    try:
+        with open(CLAUDE_SETTINGS, encoding="utf-8") as fh:
+            before = fh.read()
+        settings = json.loads(before)
+    except (OSError, ValueError):
+        return _health          # missing or half-written file: look again next time
+    command = str((settings.get("statusLine") or {}).get("command") or "")
+    if any(marker in command for marker in STATUS_MARKERS):
+        _health.update(status_line_ok=True, repair_error=None)
+        return _health
+    _health["status_line_ok"] = False
+    if not repair or not os.path.isfile(STATUS_WRAPPER):
+        _health["repair_error"] = "상태줄이 대시보드 저장기를 거치지 않아요 (복구용 래퍼 없음)" if repair else None
+        return _health
+    try:
+        with open(CLAUDE_SETTINGS, encoding="utf-8") as fh:   # re-read right before writing
+            if fh.read() != before:
+                return _health   # someone is editing it right now; try again next minute
+        stamp = datetime.now().strftime("%Y%m%dT%H%M%S")
+        mode = os.stat(CLAUDE_SETTINGS).st_mode & 0o777
+        with open(f"{CLAUDE_SETTINGS}.bak.{stamp}", "w", encoding="utf-8") as fh:
+            fh.write(before)
+        settings["statusLine"] = {"type": "command", "command": f"'{STATUS_WRAPPER}'"}
+        tmp = f"{CLAUDE_SETTINGS}.{os.getpid()}.tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(settings, fh, indent=2, ensure_ascii=False)
+            fh.write("\n")
+        os.chmod(tmp, mode)
+        os.replace(tmp, CLAUDE_SETTINGS)   # atomic
+        _health.update(status_line_ok=True, repaired_at=time.time(), repair_error=None)
+        print(f"usage: statusLine was replaced ({command[:80]!r}); restored the dashboard wrapper", flush=True)
+    except OSError as exc:
+        _health["repair_error"] = f"상태줄을 되돌리지 못했어요: {exc}"
+    return _health
+
+
+def statusline_watchdog(every=60):
+    while True:
+        try:
+            check_status_line()
+        except Exception as exc:  # never let the watchdog die
+            print(f"usage: watchdog error {exc}", flush=True)
+        threading.Event().wait(every)
+
+
+def _claude_sessions():
+    """How many `claude` processes are running (cached for 30 s)."""
+    now = time.time()
+    if now - _sessions_cache["at"] < 30:
+        return _sessions_cache["n"]
+    count = 0
+    try:
+        for entry in os.listdir("/proc"):
+            if not entry.isdigit():
+                continue
+            try:
+                with open(f"/proc/{entry}/cmdline", "rb") as fh:
+                    argv0 = fh.read().split(b"\0", 1)[0]
+            except OSError:
+                continue
+            if os.path.basename(argv0) == b"claude":
+                count += 1
+    except OSError:
+        count = None
+    _sessions_cache.update(at=now, n=count)
+    return count
 
 
 def _load_usage_entries():
@@ -152,7 +238,12 @@ def claude_usage():
         days.append({"date": day.isoformat(),
                      "tokens": _totals([e for e in entries if e["ts"].astimezone().date() == day])["tokens"]})
 
+    iso = lambda ts: datetime.fromtimestamp(ts).astimezone().isoformat(timespec="seconds") if ts else None
+    health = {"status_line_ok": _health["status_line_ok"], "repaired_at": iso(_health["repaired_at"]),
+              "repair_error": _health["repair_error"], "sessions_running": _claude_sessions(),
+              "snapshot_age_seconds": (limits or {}).get("age_seconds")}
     return {
+        "health": health,
         "available": bool(entries) or bool(limits),
         "now": local(now),
         "limits": limits,

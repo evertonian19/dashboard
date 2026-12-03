@@ -41,3 +41,4 @@ textarea.field { resize: vertical; min-height: 110px; line-height: 1.55; }
   .vault-unlock, .vault-edit, .vault-open { padding-left: 14px; }
   .vault-when { display: none; }
 }
+.hero-note.is-warn { color: #FCD34D; font-weight: 700; }

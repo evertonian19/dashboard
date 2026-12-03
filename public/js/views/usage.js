@@ -64,6 +64,17 @@ function drawUsage() {
       ? `<p class="hero-note">한도 %와 초기화 시각은 Claude Code가 받은 공식 값이에요 · <span data-age="${L.captured_at}"></span> 갱신. 토큰 수는 이 PC의 기록 기준입니다.</p>`
       : '<p class="hero-note">공식 한도 값을 아직 받지 못해 이 PC의 기록으로 추정했어요. Claude Code에서 메시지를 한 번 보내면 정확한 값으로 바뀝니다.</p>';
 
+    // 연결 상태: 한도 값은 Claude Code 상태줄이 저장해 주므로, 끊기거나 오래되면 이유를 알려 준다
+    const H = u.health || {};
+    let status = '';
+    if (H.status_line_ok === false) {
+      status = `<p class="hero-note is-warn">⚠ ${esc(H.repair_error || 'Claude Code 상태줄이 대시보드 저장기를 거치지 않고 있어요. 곧 자동으로 되돌려요.')}</p>`;
+    } else if (H.repaired_at && Date.now() - new Date(H.repaired_at) < 24 * 3600 * 1000) {
+      status = `<p class="hero-note">ℹ 상태줄 연결이 끊겨 ${fmtDateTime(H.repaired_at)}에 자동으로 복구했어요.</p>`;
+    } else if (L && L.age_seconds > 1800 && H.sessions_running > 0) {
+      status = '<p class="hero-note">한도 값은 Claude Code가 응답할 때마다 갱신돼요. 다음 응답 때 최신 값으로 바뀝니다.</p>';
+    }
+
     let right = '';
     if (week) {
       right += stat('주간 한도', week.expired ? '초기화됨' : fmtPct(week.used_percentage), `${fmtDateTime(week.resets_at)} 초기화`);
@@ -78,7 +89,7 @@ function drawUsage() {
              + stat('오늘 캐시 읽기', fmtTokens(t.cache_read), '토큰 합계에서 제외');
     }
     const models = (w || t).by_model.slice(0, 3).map((m) => `${esc(m.model.replace(/^claude-/, ''))} ${fmtTokens(m.tokens)}`).join(' · ');
-    box.innerHTML = `<div>${left}${note}</div><div><dl class="hero-stats">${right}</dl>${models ? `<p class="hero-note">모델별 토큰: ${models}</p>` : ''}</div>`;
+    box.innerHTML = `<div>${left}${note}${status}</div><div><dl class="hero-stats">${right}</dl>${models ? `<p class="hero-note">모델별 토큰: ${models}</p>` : ''}</div>`;
     tickUsage();
   }
 
