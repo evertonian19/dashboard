@@ -1,0 +1,24 @@
+/* 메뉴 클릭 시 사자 포효 (js/shell/lion.js). transform·opacity 만 사용. */
+.lion-fx { position: fixed; left: var(--x, 0); top: var(--y, 0); width: 0; height: 0; z-index: 60; pointer-events: none; }
+.lion-fx .lf-move { position: absolute; left: -32px; top: -66px; width: 64px; height: 64px; animation: lf-pop 1.15s ease-out both; }
+.lion-fx .lf-pose { width: 100%; height: 100%; transform-origin: 50% 85%; animation: lf-roar 1.15s ease-in-out both; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .45)); }
+.lion-fx svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.lion-fx .l-jaw, .lion-fx .l-mouth { animation-duration: 1.15s; animation-fill-mode: both; animation-timing-function: ease-in-out; }
+.lion-fx .l-jaw { animation-name: lf-jaw; }
+.lion-fx .l-mouth { animation-name: lf-mouth; transform-origin: 50px 62px; }
+/* 입에서 퍼지는 음파 */
+.lion-fx .lf-ring { position: absolute; left: 50%; top: 74%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 2.5px solid rgba(255, 214, 102, .9); opacity: 0; animation: lf-ring .7s ease-out both; }
+.lion-fx .lf-ring.r2 { animation-delay: .45s; }
+.lion-fx .lf-ring.r3 { animation-delay: .6s; }
+@keyframes lf-pop { 0% { opacity: 0; transform: translateY(30px) scale(.4); } 16% { opacity: 1; transform: none; } 84% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
+@keyframes lf-roar { 0%, 14% { transform: rotate(0) scale(1); } 28% { transform: rotate(-16deg) scale(1.16); } 40% { transform: rotate(-9deg) scale(1.2); } 52% { transform: rotate(-17deg) scale(1.16); } 64% { transform: rotate(-9deg) scale(1.2); } 76% { transform: rotate(-14deg) scale(1.14); } 92%, 100% { transform: rotate(0) scale(1); } }
+@keyframes lf-jaw { 0%, 14% { transform: translateY(0); } 28%, 74% { transform: translateY(11px); } 92%, 100% { transform: translateY(0); } }
+@keyframes lf-mouth { 0%, 14% { transform: scaleY(.3); } 28%, 74% { transform: scaleY(1.25); } 92%, 100% { transform: scaleY(.3); } }
+@keyframes lf-ring { 0% { opacity: .9; transform: translate(0, 0) scale(.3); } 100% { opacity: 0; transform: translate(34px, -10px) scale(2.6); } }
+@media (prefers-reduced-motion: reduce) {
+  .lion-fx .lf-move { animation: lf-fade .7s linear both; }
+  .lion-fx .lf-pose, .lion-fx .l-jaw, .lion-fx .l-mouth, .lion-fx .lf-ring { animation: none; }
+  .lion-fx .lf-ring { display: none; }
+  .lion-fx .l-jaw { transform: translateY(8px); }
+  @keyframes lf-fade { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+}
