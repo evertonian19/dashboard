@@ -58,3 +58,5 @@ Development status of `~/ios_everton` (commits, module size, feature checklist) 
 ## Logo
 
 The icon is the Premier League lion head. `public/assets/lion/lion.svg` is the unmodified logo (from logotyp.us); `lion-white.svg` is its lion path in white (next to the name) and `icon.png` is the same path in purple (favicon). The logo is a trademark of the Premier League and is used here only in this personal dashboard.
+
+The full-body lion at the bottom of the side bar is cut out of the old Barclays Premier League logo (2007-2016, from logowik.com) and made white; the original image is not stored. Trademark of the Premier League, personal use only.
