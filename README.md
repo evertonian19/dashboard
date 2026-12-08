@@ -57,4 +57,4 @@ Development status of `~/ios_everton` (commits, module size, feature checklist) 
 
 ## Logo
 
-The icon is the Premier League lion head (`public/assets/lion/lion.svg`, from logotyp.us, unmodified). `js/shell/lion3d.js` extrudes that path into a 3D model with three.js (MIT, vendored in `public/js/vendor/`); `icon.png` is a render of it for the favicon and the login page. The logo is a trademark of the Premier League and is used here only in this personal dashboard.
+The icon is the Premier League lion head. `public/assets/lion/lion.svg` is the unmodified logo (from logotyp.us); `lion-white.svg` is its lion path in white (next to the name) and `icon.png` is the same path in purple (favicon). The logo is a trademark of the Premier League and is used here only in this personal dashboard.
