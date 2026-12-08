@@ -1,14 +1,14 @@
-/* 로고: EPL풍 사자 아이콘 (모든 .brand-mark 공통). 맨 마지막에 로드합니다 */
+/* 로고: 프리미어리그 사자 로고(assets/lion/lion.svg 원본을 렌더한 badge.png) (모든 .brand-mark 공통). 맨 마지막에 로드합니다 */
 .brand-mark,
 .club .brand-mark,
 .login-brand .brand-mark {
-  width: 30px; height: 30px; flex: none; border-radius: 0; clip-path: none; box-shadow: none;
+  width: 61px; height: 30px; flex: none; border-radius: 0; clip-path: none; box-shadow: none;
   /* 위: 사자 아이콘 · 아래: 이미지가 없을 때 보이는 단순한 원 */
   background:
-    url("/assets/lion/icon.png") center / contain no-repeat,
+    url("/assets/lion/badge.png") center / contain no-repeat,
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%234b1f7a'/%3E%3Ccircle cx='16' cy='17' r='8' fill='%23f6e4c0'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-.login-brand .brand-mark { width: 34px; height: 34px; }
+.login-brand .brand-mark { width: 69px; height: 34px; }
 
 /* 홈 상단 철학자 명언 */
 .page-title.quote-text { font-size: clamp(15px, 1.6vw, 19px); font-weight: 700; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 62ch; }

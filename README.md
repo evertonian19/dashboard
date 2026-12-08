@@ -54,3 +54,7 @@ Account hash, mail app passwords, the database and uploads live in `data/` and a
 ## iOS app menu
 
 Development status of `~/ios_everton` (commits, module size, feature checklist) plus a phone mockup using the app's sample data and rules, ported to Python in `backend/ios_app.py`. SwiftUI rendering and compilation are not verified.
+
+## Logo
+
+The icon is the Premier League logo (`public/assets/lion/lion.svg`, from logotyp.us, unmodified; `badge.png` / `icon.png` are renders of it). The logo is a trademark of the Premier League and is used here only in this personal dashboard.
