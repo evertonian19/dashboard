@@ -7,10 +7,11 @@
 }
 .login-brand .brand-mark { width: 38px; height: 38px; border-radius: 9px; background: url("/assets/lion/lion-white.svg") center / 72% no-repeat, #3d195b; }   /* 밝은 로그인 카드에서도 보이도록 보라 바탕 */
 
-/* 좌측 메뉴바: 맨 아래 메뉴(톱니바퀴) 바로 위 빈 공간에 같은 흰 사자를 조금 크게 */
+/* 좌측 메뉴바: 맨 아래 메뉴(톱니바퀴) 바로 위 빈 공간에 같은 사자를 크게(그라데이션 음영) */
 .sidebar-foot::before {
-  content: ""; display: block; width: 42px; height: 42px; margin: 4px auto 10px;
-  background: url("/assets/lion/lion-white.svg") center / contain no-repeat; opacity: .9; pointer-events: none;
+  content: ""; display: block; width: calc(100% - 12px); max-width: 150px; aspect-ratio: 124 / 153.75; margin: 6px auto 12px;
+  background: url("/assets/lion/lion-shade.svg") center / contain no-repeat; pointer-events: none;
+  filter: drop-shadow(0 3px 3px rgba(10, 0, 30, .55)) drop-shadow(0 0 8px rgba(167, 139, 250, .45));   /* 음영 + 보라 은은한 광채 */
 }
 
 /* 홈 상단 철학자 명언 */
