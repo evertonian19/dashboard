@@ -66,5 +66,4 @@ searchPanel.addEventListener('click', (e) => {
 document.addEventListener('click', (e) => { if (!e.target.closest('#searchWrap')) closeSearch(); });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { closeSearch(); setDrawer(false); }
-  if (e.key === '/' && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) { e.preventDefault(); searchInput.focus(); }
 });
