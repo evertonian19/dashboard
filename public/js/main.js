@@ -11,10 +11,11 @@ import './shell/statusbar.js';
 import './shell/theme.js';
 import './shell/search.js';
 import './shell/session.js';
-import './shell/lion.js';
+import { mountLogos } from './shell/lion.js';
 import { startMarkets } from './shell/markets.js';
 import { startRail } from './shell/rail.js';
 
+mountLogos();
 startMarkets();
 startRail();
 hooks.show = show;
