@@ -4,6 +4,7 @@ import { $, errLine, esc, toast } from '../core/dom.js';
 import { extBadge, fmtBytes, fmtDateTime } from '../core/format.js';
 import { hooks } from '../core/hooks.js';
 import { icon } from '../core/icons.js';
+import { zoomView } from '../core/zoomview.js';
 import { acceptOf, deleteFile, extListOf, uploadFiles } from '../core/uploads.js';
 
 /* ------------------------------------------------------------------
@@ -160,7 +161,8 @@ async function diagramView(root, menu, current) {
   const src = `/api/files/${current.id}/raw`;
   try {
     if (!['.drawio', '.xml'].includes(current.ext)) {
-      box.innerHTML = `<img src="${src}" alt="${esc(dgTitle(current))}">`;
+      box.innerHTML = `<img class="zoomable" src="${src}" alt="${esc(dgTitle(current))}" title="클릭하면 크게 보고 확대·이동할 수 있어요">`;
+      box.querySelector('img').addEventListener('click', () => zoomView(src, dgTitle(current)));
       return;
     }
     const [res] = await Promise.all([fetch(src), loadViewer()]);

@@ -1,0 +1,18 @@
+/* 이미지 확대 창 (js/core/zoomview.js) */
+.diagram img.zoomable { cursor: zoom-in; }
+body.zv-open { overflow: hidden; }
+.zv { position: fixed; inset: 0; z-index: 200; background: rgba(8, 6, 20, .92); backdrop-filter: blur(3px); display: flex; flex-direction: column; animation: zv-in .15s ease-out; }
+@keyframes zv-in { from { opacity: 0; } }
+.zv-stage { position: relative; flex: 1; overflow: hidden; cursor: grab; touch-action: none; user-select: none; }
+.zv-stage.grab { cursor: grabbing; }
+.zv-img { position: absolute; left: 50%; top: 50%; max-width: none; transform-origin: center; background: #fff; box-shadow: 0 10px 50px rgba(0, 0, 0, .6); will-change: transform; image-rendering: auto; }
+.zv-bar { position: absolute; top: 14px; right: 14px; display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 12px; background: rgba(30, 22, 60, .88); border: 1px solid rgba(167, 139, 250, .3); color: #fff; box-shadow: 0 6px 24px rgba(0, 0, 0, .45); max-width: calc(100vw - 28px); }
+.zv-title { max-width: 32vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; opacity: .85; padding: 0 6px; }
+.zv-bar button { min-width: 36px; height: 34px; padding: 0 10px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .1); color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+.zv-bar button:hover { background: rgba(255, 255, 255, .22); }
+.zv-bar button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.zv-bar [data-a=pct] { min-width: 62px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.zv-bar [data-a=one] { font-size: 12px; }
+.zv-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); margin: 0; padding: 6px 12px; border-radius: 999px; background: rgba(30, 22, 60, .8); color: rgba(255, 255, 255, .75); font-size: 12px; white-space: nowrap; pointer-events: none; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 640px) { .zv-title { display: none; } .zv-hint { display: none; } }
+@media (prefers-reduced-motion: reduce) { .zv { animation: none; } }
