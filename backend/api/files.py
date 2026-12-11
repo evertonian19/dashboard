@@ -10,6 +10,8 @@ from backend.filenames import clean_name
 from backend.pdf import PDF_SOURCES, convert_to_pdf
 from backend.sanitize import MAX_JSON, MAX_TITLE
 
+MAX_GROUP = 60
+
 
 class FilesMixin:
     """Files (Menus 2 and 4): upload, metadata, PDF conversion, download."""
@@ -19,7 +21,7 @@ class FilesMixin:
             return self.fail(400, "kind 값이 올바르지 않아요")
         with db() as conn:
             rows = [dict(r) for r in conn.execute(
-                "SELECT id, kind, name, ext, size, created_at, title, note FROM files "
+                "SELECT id, kind, name, ext, size, created_at, title, note, grp FROM files "
                 "WHERE kind = ? AND deleted_at IS NULL "
                 "ORDER BY created_at DESC, rowid DESC", (kind,))]
         self.send_json({"files": rows})
@@ -42,6 +44,7 @@ class FilesMixin:
         if length > MAX_UPLOAD:
             return self.fail(413, f"파일이 너무 커요 (최대 {MAX_UPLOAD // 1024 // 1024}MB)")
 
+        group = one_line(q.get("group", [""])[0], MAX_GROUP) or None
         file_id = uuid.uuid4().hex[:12]
         final = os.path.join(FILES, file_id + ext)
         tmp = final + ".part"
@@ -59,10 +62,10 @@ class FilesMixin:
             if os.path.exists(tmp):
                 os.remove(tmp)
             raise
-        row = {"id": file_id, "kind": kind, "name": name, "ext": ext, "size": length, "created_at": now_iso()}
+        row = {"id": file_id, "kind": kind, "name": name, "ext": ext, "size": length, "created_at": now_iso(), "grp": group}
         with db() as conn:
-            conn.execute("INSERT INTO files (id, kind, name, ext, size, created_at) "
-                         "VALUES (:id, :kind, :name, :ext, :size, :created_at)", row)
+            conn.execute("INSERT INTO files (id, kind, name, ext, size, created_at, grp) "
+                         "VALUES (:id, :kind, :name, :ext, :size, :created_at, :grp)", row)
             if kind in LISTED_KINDS:
                 record(conn, "등록", kind, name)
         self.send_json({"file": row}, 201)
@@ -82,6 +85,21 @@ class FilesMixin:
                 return self.fail(404, "삭제됐거나 없는 파일이에요")
             conn.execute("UPDATE files SET title = ?, note = ? WHERE id = ?", (title or None, note or None, file_id))
         self.send_json({"ok": True, "title": title or None, "note": note or None})
+
+    def set_file_group(self):
+        """Put the given files into one named group, or take them out of any group (empty name)."""
+        data = self.read_json()
+        if data is None:
+            return
+        ids = data.get("ids")
+        if not isinstance(ids, list) or not ids or len(ids) > 500 or not all(
+                isinstance(i, str) and re.fullmatch(r"[0-9a-f]{12}", i) for i in ids):
+            return self.fail(400, "묶을 파일을 선택해 주세요")
+        group = one_line(data.get("group"), MAX_GROUP) or None
+        with db() as conn:
+            marks = ",".join("?" * len(ids))
+            cur = conn.execute(f"UPDATE files SET grp = ? WHERE id IN ({marks}) AND deleted_at IS NULL", [group, *ids])
+        self.send_json({"ok": True, "changed": cur.rowcount, "group": group})
 
     def file_to_pdf(self, file_id):
         """Convert a registered document and register the PDF next to it."""

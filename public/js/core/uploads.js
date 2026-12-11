@@ -8,14 +8,14 @@ import { config, lifecycle } from './state.js';
 /* ------------------------------------------------------------------
    파일 등록 · 삭제 (Menu 2, Menu 4 공용)
 ------------------------------------------------------------------- */
-async function uploadFiles(kind, fileList) {
+async function uploadFiles(kind, fileList, group = '') {
   const files = [...fileList];
   if (!files.length) return null;
   let last = null, okCount = 0;
   for (const file of files) {
     try {
       if (config.max_upload && file.size > config.max_upload) throw new Error(`파일이 너무 커요 (최대 ${fmtBytes(config.max_upload)})`);
-      const res = await api(`/files?kind=${kind}&name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
+      const res = await api(`/files?kind=${kind}&name=${encodeURIComponent(file.name)}${group ? `&group=${encodeURIComponent(group)}` : ''}`, { method: 'POST', body: file });
       last = res.file; okCount++;
     } catch (e) {
       toast(`${file.name}: ${e.message}`, true);
@@ -29,12 +29,18 @@ const acceptOf = (kind) => (config.kinds[kind]?.ext || []).join(',');
 const extListOf = (kind) => (config.kinds[kind]?.ext || []).map((e) => e.slice(1)).join(', ');
 
 // 버튼(파일 선택)과 끌어다 놓기를 한 영역에 연결
-function wireUploader({ kind, button, dropZone, onDone }) {
+function wireUploader({ kind, button, dropZone, onDone, beforeUpload }) {
   const input = document.createElement('input');
   input.type = 'file'; input.multiple = true; input.accept = acceptOf(kind); input.hidden = true;
   document.body.appendChild(input);
   lifecycle.cleanups.push(() => input.remove());
-  const run = async (files) => { const last = await uploadFiles(kind, files); if (last) onDone(last); };
+  const run = async (files) => {
+    files = [...files];
+    let group = '';
+    if (beforeUpload) { group = await beforeUpload(files); if (group === null) return; }   // null: 취소
+    const last = await uploadFiles(kind, files, group);
+    if (last) onDone(last);
+  };
   input.addEventListener('change', () => { run(input.files); input.value = ''; });
   button?.addEventListener('click', () => input.click());
   if (dropZone) {

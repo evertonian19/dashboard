@@ -179,7 +179,7 @@ class Handler(BoardMixin, FilesMixin, TodosMixin, VaultMixin, MailMixin, Setting
         self.dispatch([
             ("/api/login", self.login, True), ("/api/logout", self.logout, True),
             ("/api/files", lambda: self.upload(parse_qs(urlparse(self.path).query))),
-            ("/api/files/ID/meta", self.save_file_meta), ("/api/files/ID/pdf", self.file_to_pdf),
+            ("/api/files/group", self.set_file_group), ("/api/files/ID/meta", self.save_file_meta), ("/api/files/ID/pdf", self.file_to_pdf),
             ("/api/posts", self.create_post), ("/api/posts/ID", self.update_post),
             ("/api/posts/ID/pin", self.pin_post), ("/api/posts/ID/comments", self.create_comment),
             ("/api/categories", self.create_category),
