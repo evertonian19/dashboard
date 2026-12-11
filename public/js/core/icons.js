@@ -28,6 +28,8 @@ const ICONS = {
   bell:     '<path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15z"/><path d="M10 20.5h4"/>',
   restore:  '<path d="M4.5 12a7.5 7.5 0 102.3-5.4"/><path d="M4.5 4.5v4h4"/>',
   pdf:      '<path d="M6 3.5h8l4 4V20a.5.5 0 01-.5.5h-11A.5.5 0 016 20z"/><path d="M14 3.5v4h4M9 13h6M9 16.5h4"/>',
+  move:     '<path d="M4 12h12M12 7l5 5-5 5"/><path d="M20 5v14"/>',
+  folderplus: '<path d="M3 7a2 2 0 012-2h4l2 2.5h8a2 2 0 012 2V17a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M12 10.5v5M9.5 13h5"/>',
   up:       '<path d="M6 14l6-6 6 6"/>',
   down:     '<path d="M6 10l6 6 6-6"/>',
   sort:     '<path d="M7 5v14M4 16l3 3 3-3M17 19V5M14 8l3-3 3 3"/>',

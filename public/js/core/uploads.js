@@ -8,14 +8,14 @@ import { config, lifecycle } from './state.js';
 /* ------------------------------------------------------------------
    파일 등록 · 삭제 (Menu 2, Menu 4 공용)
 ------------------------------------------------------------------- */
-async function uploadFiles(kind, fileList, group = '') {
+async function uploadFiles(kind, fileList, folder = '') {
   const files = [...fileList];
   if (!files.length) return null;
   let last = null, okCount = 0;
   for (const file of files) {
     try {
       if (config.max_upload && file.size > config.max_upload) throw new Error(`파일이 너무 커요 (최대 ${fmtBytes(config.max_upload)})`);
-      const res = await api(`/files?kind=${kind}&name=${encodeURIComponent(file.name)}${group ? `&group=${encodeURIComponent(group)}` : ''}`, { method: 'POST', body: file });
+      const res = await api(`/files?kind=${kind}&name=${encodeURIComponent(file.name)}${folder ? `&folder=${encodeURIComponent(folder)}` : ''}`, { method: 'POST', body: file });
       last = res.file; okCount++;
     } catch (e) {
       toast(`${file.name}: ${e.message}`, true);
@@ -36,9 +36,9 @@ function wireUploader({ kind, button, dropZone, onDone, beforeUpload }) {
   lifecycle.cleanups.push(() => input.remove());
   const run = async (files) => {
     files = [...files];
-    let group = '';
-    if (beforeUpload) { group = await beforeUpload(files); if (group === null) return; }   // null: 취소
-    const last = await uploadFiles(kind, files, group);
+    let folder = '';
+    if (beforeUpload) { folder = await beforeUpload(files); if (folder === null) return; }   // null: 취소, '': 최상위
+    const last = await uploadFiles(kind, files, folder);
     if (last) onDone(last);
   };
   input.addEventListener('change', () => { run(input.files); input.value = ''; });
