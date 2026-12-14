@@ -1,5 +1,5 @@
 /* iOS 앱 (Menu 8): 휴대폰 목업과 개발 현황. 맨 마지막에 로드합니다 */
-.ios-wrap { --pw: 390px; --ph: clamp(480px, calc(100dvh - var(--topbar-h) - var(--band-h) - var(--status-h) - 190px), 800px); --bg: #F2F4F8; --sf: #FFFFFF; --sf2: #EEF2FA; --tx: #0F1B33; --tx2: #5E6B82; --blue: #003399; --brand: #003399; --brand-deep: #001E62; --on-brand: #FFFFFF; --on-brand2: #C9D6F2; --ln: #E3E7EF; --gold: #E3A51A; --good: #1E9E5A; --bad: #D93A3F; --card-shadow: 0 1px 2px rgba(15, 27, 51, .06), 0 1px 1px rgba(15, 27, 51, .04);
+.ios-wrap { --pw: 390px; --ph: clamp(480px, calc(100dvh - var(--topbar-h) - var(--band-h) - var(--status-h) - 190px), 800px); --bg: #070B16; --sf: #101830; --sf2: #182345; --tx: #EAF0FF; --tx2: #8C9AB8; --blue: #5B8CFF; --brand: #003399; --brand-deep: #001E62; --on-brand: #FFFFFF; --on-brand2: #C9D6F2; --ln: #1F2A4A; --gold: #E3A51A; --good: #2BBF74; --bad: #E5484D; --card-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07), inset 0 1px 0 rgba(255, 255, 255, .05);
   display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px; align-items: start; }
 .ios-phone-col { position: sticky; top: calc(var(--topbar-h) + 52px + var(--band-h)); display: grid; gap: 12px; justify-items: center; }
 .ios-tools { display: flex; gap: 8px; }
@@ -216,13 +216,13 @@ button.pp.xp { cursor: pointer; } button.pp.xp:hover i { box-shadow: 0 0 0 2px #
 @keyframes beamR { 0%, 100% { transform: rotate(22deg); } 50% { transform: rotate(9deg); } }
 .fm-card .wm { position: absolute; right: 8px; top: -6px; z-index: 0; font-size: 104px; font-weight: 900; line-height: 1; color: rgba(255, 255, 255, .09); pointer-events: none; font-style: italic; }
 .ph b { text-shadow: 0 0 12px color-mix(in srgb, var(--t3) 60%, transparent), 0 1px 2px rgba(0, 0, 0, .5); }
-.av.ring { box-shadow: 0 0 0 2.5px var(--t3), 0 0 16px color-mix(in srgb, var(--t3) 70%, transparent); animation: glow 2.8s ease-in-out infinite; background: linear-gradient(160deg, var(--t1), var(--t2)); }
+.av.ring { box-shadow: 0 0 0 2.5px var(--t3), 0 0 16px color-mix(in srgb, var(--t3) 70%, transparent);  background: linear-gradient(160deg, var(--t1), var(--t2)); }
 @keyframes glow { 0%, 100% { box-shadow: 0 0 0 2.5px var(--t3), 0 0 8px color-mix(in srgb, var(--t3) 40%, transparent); } 50% { box-shadow: 0 0 0 2.5px #fff, 0 0 24px var(--t3); } }
-.nx.halo .crest { box-shadow: 0 0 0 3px color-mix(in srgb, var(--t3) 70%, transparent), 0 0 26px var(--t3); animation: halo 2.6s ease-in-out infinite; background: rgba(255, 255, 255, .92); color: var(--t2); }
+.nx.halo .crest { box-shadow: 0 0 0 3px color-mix(in srgb, var(--t3) 70%, transparent), 0 0 26px var(--t3);  background: rgba(255, 255, 255, .92); color: var(--t2); }
 @keyframes halo { 0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--t3) 55%, transparent), 0 0 14px var(--t3); } 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--t3) 90%, transparent), 0 0 34px var(--t3); } }
 .hchips { display: flex; gap: 6px; margin-top: 12px; }
 .hchip { position: relative; flex: 1; min-width: 0; padding: 7px 4px 6px; border-radius: 10px; display: grid; gap: 1px; overflow: hidden;
-  background: linear-gradient(160deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .06)); border: 1px solid rgba(255, 255, 255, .28); backdrop-filter: blur(2px); }
+  background: linear-gradient(160deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .06)); border: 1px solid rgba(255, 255, 255, .28);  }
 .hchip b { font-size: 24px; font-weight: 800; line-height: 1.1; color: #fff; font-variant-numeric: tabular-nums; } .hchip b i { font-style: normal; font-size: 12px; margin-right: 4px; vertical-align: middle; }
 .hchip small { font-size: 10.5px; font-weight: 600; }
 .hchips.sm .hchip b { font-size: 17px; }
@@ -260,7 +260,7 @@ button.pp.xp { cursor: pointer; } button.pp.xp:hover i { box-shadow: 0 0 0 2px #
 .pitch .pl { position: relative; z-index: 3; }
 .pitch .lt { position: absolute; top: -10px; width: 30%; height: 140%; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 80%); filter: blur(10px); transform-origin: 50% 0; }
 .pitch .l1 { left: 4%; animation: beamL 7s ease-in-out infinite; } .pitch .l2 { right: 4%; animation: beamR 8s ease-in-out infinite; }
-.pitch .cc { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); z-index: 1; pointer-events: none; animation: cc 3s ease-in-out infinite; }
+.pitch .cc { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); z-index: 1; pointer-events: none;  }
 @keyframes cc { 0%, 100% { box-shadow: 0 0 0 rgba(255, 255, 255, 0), inset 0 0 0 rgba(255, 255, 255, 0); } 50% { box-shadow: 0 0 24px color-mix(in srgb, var(--t3) 80%, transparent), inset 0 0 24px color-mix(in srgb, var(--t3) 35%, transparent); } }
 .pitch .sw { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, transparent 40%, rgba(255, 255, 255, .13) 50%, transparent 60%); animation: sweep 5s linear infinite; }
 @keyframes sweep { from { transform: translateY(-100%); } to { transform: translateY(100%); } }
@@ -273,7 +273,7 @@ button.pp.xp:hover i { box-shadow: 0 0 0 2px #fff, 0 0 20px var(--t3); transform
 .pp i { transition: transform .15s, box-shadow .15s; }
 .pp.drop { animation: drop .7s cubic-bezier(.3, 1.4, .5, 1) both; animation-delay: calc(var(--i) * 70ms); }
 @keyframes drop { 0% { opacity: 0; transform: translateY(-60px) scale(.6); filter: brightness(2.2); } 60% { filter: brightness(1.6); } 100% { opacity: 1; transform: none; filter: none; } }
-.pp.star i { box-shadow: 0 0 0 2.5px #FFD84A, 0 0 22px #FFD84A, 0 3px 4px rgba(0, 0, 0, .4); animation: aura 1.8s ease-in-out infinite; }
+.pp.star i { box-shadow: 0 0 0 2.5px #FFD84A, 0 0 22px #FFD84A, 0 3px 4px rgba(0, 0, 0, .4);  }
 @keyframes aura { 0%, 100% { box-shadow: 0 0 0 2.5px #FFD84A, 0 0 10px #FFD84A, 0 3px 4px rgba(0, 0, 0, .4); } 50% { box-shadow: 0 0 0 2.5px #fff6c2, 0 0 28px #FFD84A, 0 3px 4px rgba(0, 0, 0, .4); } }
 .pp .crown { position: absolute; top: -17px; text-decoration: none; font-size: 15px; z-index: 4; animation: bob 1.6s ease-in-out infinite; filter: drop-shadow(0 0 5px #FFD84A); }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
@@ -311,3 +311,7 @@ button.pp.xp:hover i { box-shadow: 0 0 0 2px #fff, 0 0 20px var(--t3); transform
 .ab { grid-template-columns: 68px 1fr 64px; } .ab small { grid-column: 2 / 4; color: var(--tx2); font-size: 10.5px; margin-top: -3px; } .ab em { font-size: 11px; }
 /* 맥락 없는 장식은 선수·구단 히어로에서 뺐다: 정보(종합 평가·기록)만 남긴다 */
 .fm-hero .hchip.hot { animation: none; }
+
+/* 다크 테마: 카드 면과 하단 탭 */
+.p-tabs { background: #0B1226; }
+.fmp, .fm-tabs { background: linear-gradient(180deg, #15203F, #0F1730); }
