@@ -215,3 +215,17 @@ button.mail-row:hover { background: color-mix(in srgb, var(--blue-soft) 55%, tra
 .toast.error { background: #B93232; }
 :root[data-theme="dark"] .toast { background: #EDF0F8; color: #171D2E; }
 :root[data-theme="dark"] .toast.error { background: #F07070; color: #2A0B0B; }
+
+/* 문서 편집기 (대시보드 안에서 열어 고치기) */
+.preview-head .btn { flex: none; }
+.preview-head .muted { flex: none; font-size: 13px; }
+.edit-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+.edit-body { display: block; }
+.edit-text { width: 100%; height: 100%; min-height: 300px; box-sizing: border-box; padding: 14px 18px; border: 0; resize: none; outline: 0; font: 13px/1.6 ui-monospace, Consolas, monospace; background: #fff; color: #111; }
+.edit-grid { height: 100%; overflow: auto; }
+.edit-grid table { border-collapse: collapse; font: 12.5px/1.4 'Malgun Gothic', sans-serif; color: #111; }
+.edit-grid th { position: sticky; top: 0; z-index: 1; background: #eceff3; font-weight: 600; color: #555; padding: 3px 8px; border: 1px solid #cfd5dc; }
+.edit-grid tbody th { position: sticky; left: 0; top: auto; z-index: 1; text-align: right; }
+.edit-grid td { min-width: 70px; max-width: 420px; padding: 3px 8px; border: 1px solid #d9dee4; white-space: pre; background: #fff; }
+.edit-grid td:focus { outline: 2px solid var(--blue); outline-offset: -2px; }
+.edit-note { margin: 0; padding: 8px 18px; font-size: 12.5px; color: var(--muted, #667); border-top: 1px solid var(--line); }

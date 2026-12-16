@@ -6,6 +6,7 @@ import { extBadge, fmtBytes, fmtDateTime } from '../core/format.js';
 import { hooks } from '../core/hooks.js';
 import { icon } from '../core/icons.js';
 import { config, lifecycle } from '../core/state.js';
+import { canEdit, openEditor } from './doc-editor.js';
 import { deleteFile, extListOf, uploadFiles, wireUploader } from '../core/uploads.js';
 
 /* ------------------------------------------------------------------
@@ -32,7 +33,7 @@ function renderDocuments(menu) {
       <div>
         <p class="eyebrow">${esc(menu.label)}</p>
         <h1 class="page-title">문서</h1>
-        <p class="page-desc">문서 파일을 폴더로 정리해 두고 내려받을 수 있어요. PDF, 이미지, 텍스트는 바로 미리 볼 수 있습니다.</p>
+        <p class="page-desc">문서 파일을 폴더로 정리해 두고 내려받을 수 있어요. PDF, 이미지, 텍스트는 바로 미리 볼 수 있고, 엑셀(xlsx)·csv·텍스트는 열어서 고친 뒤 저장하면 그 문서가 그대로 바뀝니다.</p>
       </div>
       <button class="btn btn-blue" type="button" id="docAdd">${icon('upload')} 파일 등록</button>
     </header>
@@ -152,6 +153,7 @@ async function mountDocuments(menu, params) {
         <p class="row-sub">${fmtBytes(f.size)} · ${fmtDateTime(f.created_at)}${showPath && byFolder.has(f.folder_id) ? ` · <span class="doc-path">${icon('folder')}${esc(pathOf(f.folder_id))}</span>` : ''}</p>
       </div>
       <div class="row-actions doc-actions">
+        ${canEdit(f.ext) ? `<button class="ibtn" type="button" data-edit="${f.id}" title="열어서 편집" aria-label="${esc(f.name)} 열어서 편집">${icon('edit')}</button>` : ''}
         ${PREVIEW_EXT.includes(f.ext) ? `<button class="ibtn" type="button" data-preview="${f.id}" title="미리보기" aria-label="${esc(f.name)} 미리보기">${icon('eye')}</button>` : ''}
         ${(config.pdf_sources || []).includes(f.ext) ? `<button class="ibtn" type="button" data-pdf="${f.id}" title="PDF로 변환" aria-label="${esc(f.name)} PDF로 변환">${icon('pdf')}</button>` : ''}
         <a class="ibtn" href="/api/files/${f.id}/raw?download" download title="내려받기" aria-label="${esc(f.name)} 내려받기">${icon('download')}</a>
@@ -294,6 +296,7 @@ async function mountDocuments(menu, params) {
     const fd = t('[data-fdel]');
     if (fd) { const f = byFolder.get(fd.dataset.fdel); if (await confirmDelete(f.name, '폴더')) act(() => api(`/folders/${f.id}`, { method: 'DELETE' }), `"${f.name}" 폴더를 삭제했어요`); return; }
 
+    const ed = t('[data-edit]'); if (ed) return openEditor(byId.get(ed.dataset.edit), { onSaved: () => reload() });
     const view = t('[data-preview]'); if (view) return openPreview(byId.get(view.dataset.preview));
     const pdf = t('[data-pdf]');
     if (pdf) {

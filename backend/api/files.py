@@ -10,6 +10,7 @@ from backend.filenames import clean_name
 from backend.pdf import PDF_SOURCES, convert_to_pdf
 from backend.sanitize import MAX_JSON, MAX_TITLE
 
+EDITABLE = (".txt", ".md", ".csv", ".xlsx")   # 대시보드 안에서 열어 고치고 저장할 수 있는 형식
 MAX_GROUP = 60
 MAX_DEPTH = 8
 
@@ -203,6 +204,40 @@ class FilesMixin:
                          "VALUES (:id, :kind, :name, :ext, :size, :created_at)", new)
             record(conn, "변환", "document", name)
         self.send_json({"file": new}, 201)
+
+    def save_content(self, file_id):
+        """Overwrite a registered document with the edited bytes (in-browser editor)."""
+        try:
+            length = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            return self.fail(411, "파일 크기를 알 수 없어요")
+        if length <= 0 or length > MAX_UPLOAD:
+            return self.fail(400, "저장할 내용의 크기가 올바르지 않아요")
+        with db() as conn:
+            row = conn.execute("SELECT * FROM files WHERE id = ? AND deleted_at IS NULL AND kind = 'document'",
+                               (file_id,)).fetchone()
+        if not row or not os.path.isfile(os.path.join(FILES, file_id + row["ext"])):
+            self.rfile.read(length)
+            return self.fail(404, "파일을 찾을 수 없어요")
+        if row["ext"] not in EDITABLE:
+            self.rfile.read(length)
+            return self.fail(415, "이 형식은 대시보드에서 편집할 수 없어요")
+        data = self.rfile.read(length)
+        if len(data) != length or (row["ext"] == ".xlsx" and data[:2] != b"PK"):
+            return self.fail(400, "저장할 내용이 올바르지 않아요")
+        final = os.path.join(FILES, file_id + row["ext"])
+        tmp = final + ".part"
+        try:
+            with open(tmp, "wb") as fh:
+                fh.write(data)
+            os.replace(tmp, final)
+        finally:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        with db() as conn:
+            conn.execute("UPDATE files SET size = ? WHERE id = ?", (length, file_id))
+            record(conn, "수정", "document", row["name"])
+        self.send_json({"ok": True, "size": length})
 
     def delete_file(self, file_id):
         with db() as conn:
