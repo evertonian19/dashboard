@@ -85,39 +85,58 @@ function diagramWrite(root, menu) {
       <a class="btn btn-soft" href="#menu2">${icon('back')} 목록</a>
     </header>
     <form class="card" id="dgForm">
-      <input class="field title-field" id="dgTitleIn" type="text" maxlength="200" placeholder="제목 (비우면 파일 이름)" aria-label="제목" autocomplete="off">
-      <textarea class="field" id="dgNoteIn" rows="5" maxlength="20000" placeholder="설명 (선택)" aria-label="설명" style="margin-top:12px"></textarea>
-      <label class="drop file-drop" id="dgDrop" style="margin-top:12px">
-        <input type="file" id="dgFile" accept="${esc(acceptOf('diagram'))}" class="sr">
+      <label class="drop file-drop" id="dgDrop">
+        <input type="file" id="dgFile" accept="${esc(acceptOf('diagram'))}" class="sr" multiple>
         <span class="card-icon">${icon('upload')}</span>
-        <span class="drop-title" id="dgFileName">파일을 선택하거나 여기에 끌어다 놓으세요</span>
+        <span class="drop-title">파일을 선택하거나 여기에 끌어다 놓으세요 (여러 개 가능)</span>
         <span class="drop-sub">${esc(extListOf('diagram'))}</span>
       </label>
+      <ul class="rows" id="dgPicked" style="margin-top:12px"></ul>
+      <textarea class="field" id="dgNoteIn" rows="4" maxlength="20000" placeholder="설명 (선택 · 등록하는 모든 항목에 같이 들어가요)" aria-label="설명" style="margin-top:12px"></textarea>
       <div class="form-actions">
         <a class="btn btn-soft" href="#menu2">취소</a>
         <button class="btn btn-blue" type="submit" id="dgSave">등록</button>
       </div>
     </form>`;
-  const input = $('#dgFile'), drop = $('#dgDrop');
-  let picked = null;
-  const pick = (file) => { picked = file || null; $('#dgFileName').textContent = picked ? `${picked.name} (${fmtBytes(picked.size)})` : '파일을 선택하거나 여기에 끌어다 놓으세요'; };
-  input.addEventListener('change', () => pick(input.files[0]));
+  const input = $('#dgFile'), drop = $('#dgDrop'), list = $('#dgPicked');
+  let picked = [];   // [{file, title}]
+  const draw = () => {
+    list.innerHTML = picked.map((p, i) => `
+      <li class="row">
+        <div class="row-main">
+          <input class="field" type="text" maxlength="200" data-title="${i}" value="${esc(p.title)}" placeholder="제목 (비우면 파일 이름)" aria-label="제목" autocomplete="off">
+          <p class="row-sub">${esc(p.file.name)} · ${fmtBytes(p.file.size)}</p>
+        </div>
+        <div class="row-actions"><button class="btn btn-ghost btn-sm" type="button" data-rm="${i}" aria-label="${esc(p.file.name)} 빼기">${icon('trash')}<span>빼기</span></button></div>
+      </li>`).join('');
+  };
+  const add = (files) => {
+    for (const file of files) if (!picked.some((p) => p.file.name === file.name && p.file.size === file.size)) picked.push({ file, title: '' });
+    draw();
+  };
+  list.addEventListener('input', (e) => { const el = e.target.closest('[data-title]'); if (el) picked[+el.dataset.title].title = el.value; });
+  list.addEventListener('click', (e) => { const el = e.target.closest('[data-rm]'); if (el) { picked.splice(+el.dataset.rm, 1); draw(); } });
+  input.addEventListener('change', () => { add(input.files); input.value = ''; });
   drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
   drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); pick(e.dataTransfer.files[0]); });
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); add(e.dataTransfer.files); });
   $('#dgForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!picked) { toast('등록할 파일을 선택해 주세요', true); return; }
-    const save = $('#dgSave');
+    if (!picked.length) { toast('등록할 파일을 선택해 주세요', true); return; }
+    const save = $('#dgSave'), note = $('#dgNoteIn').value.trim();
     save.disabled = true;
-    const file = await uploadFiles('diagram', [picked]);   // 실패하면 안에서 알림을 띄우고 null
-    if (!file) { save.disabled = false; return; }
-    const title = $('#dgTitleIn').value.trim(), note = $('#dgNoteIn').value.trim();
-    try { if (title || note) await api(`/files/${file.id}/meta`, jsonBody({ title, note })); }
-    catch (err) { toast(`파일은 등록됐지만 제목·설명을 저장하지 못했어요: ${err.message}`, true); }
-    location.hash = `#menu2?file=${file.id}`;
+    const done = [];
+    for (const p of picked) {
+      const file = await uploadFiles('diagram', [p.file]);   // 실패하면 안에서 알림을 띄우고 null
+      if (!file) continue;
+      done.push(file);
+      const title = p.title.trim();
+      try { if (title || note) await api(`/files/${file.id}/meta`, jsonBody({ title, note })); }
+      catch (err) { toast(`${file.name}: 제목·설명을 저장하지 못했어요: ${err.message}`, true); }
+    }
+    if (!done.length) { save.disabled = false; return; }
+    location.hash = done.length === 1 ? `#menu2?file=${done[0].id}` : '#menu2';
   });
-  $('#dgTitleIn').focus();
 }
 
 async function diagramView(root, menu, current) {
