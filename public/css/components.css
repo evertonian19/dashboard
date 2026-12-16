@@ -93,8 +93,8 @@ a.card:hover { transform: translateY(-4px); box-shadow: var(--shadow-pop); }
 .card.over { outline: 2px dashed var(--blue); outline-offset: -8px; }
 
 /* 홈: 왼쪽에 기존 카드, 오른쪽 빈 공간 전체를 D-day 칸으로 */
-.home-cols { display: grid; grid-template-columns: minmax(0, 1160px) minmax(300px, 460px); gap: 16px; align-items: stretch; }
-.home-cols.no-side { grid-template-columns: minmax(0, 1160px); }
+.home-cols { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 25vw, 520px); gap: 16px; align-items: stretch; max-width: 2400px; }
+.home-cols.no-side { grid-template-columns: minmax(0, 1fr); }
 .home-main { min-width: 0; }
 .home-main > .hero { margin-top: 0; }
 .home-side { min-width: 0; }
