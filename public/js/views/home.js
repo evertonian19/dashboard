@@ -126,10 +126,15 @@ function renderHome(menu) {
         <div class="dday-list" id="ddayList"><p class="empty-inline">불러오는 중…</p></div>
         <form class="inline-form dday-form" id="ddayForm">
           <input class="field" id="ddayTitle" type="text" maxlength="60" placeholder="제목 (예: SSL 인증서 만료)" aria-label="D-day 제목" autocomplete="off" required>
+          <select class="field dday-cat" id="ddayCat" aria-label="카테고리"></select>
           <input class="field dday-date" id="ddayDate" type="date" aria-label="날짜" required>
           <label class="dday-days"><input class="field" id="ddayDays" type="number" min="0" max="36500" placeholder="남은 일수" aria-label="남은 일수"><span>일 뒤</span></label>
           <button class="btn btn-soft" type="submit" id="ddaySubmit">추가</button>
           <button class="btn btn-ghost" type="button" id="ddayCancel" hidden>취소</button>
+        </form>
+        <form class="inline-form dday-catform" id="ddayCatForm">
+          <input class="field" id="ddayCatName" type="text" maxlength="30" placeholder="새 카테고리 (예: SSL, 라이선스)" aria-label="새 카테고리 이름" autocomplete="off">
+          <button class="btn btn-ghost btn-sm" type="submit">${icon('plus')} 카테고리 추가</button>
         </form>
       </article>
     </aside>
@@ -613,38 +618,54 @@ async function loadSummary() {
   }
 }
 
-/* D-day: 제목 + 날짜(또는 며칠 뒤)만 넣으면 남은 날을 홈에 계속 보여 줍니다 */
+/* D-day: 제목 + 날짜(또는 며칠 뒤)만 넣으면 남은 날을 홈에 계속 보여 줍니다. 카테고리별로 묶어서 보여 줍니다 */
 const DAY_MS = 86400000;
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const midnight = (iso) => new Date(`${iso}T00:00:00`);
 const leftDays = (iso) => Math.round((midnight(iso) - midnight(ymd(new Date()))) / DAY_MS);
 const ddayLabel = (n) => n === 0 ? 'D-Day' : n > 0 ? `D-${n}` : `D+${-n}`;
-const ddayTone = (n) => n < 0 ? 'past' : n <= 7 ? 'hot' : n <= 30 ? 'soon' : 'ok';
-let ddayEditing = null;
+// 15일 미만: 빨강 + 깜박임 / 50일 미만: 주황 + 은은한 빛 / 그 외: 기본 / 지난 날짜: 흐리게
+const ddayTone = (n) => n < 0 ? 'past' : n < 15 ? 'hot' : n < 50 ? 'soon' : 'ok';
+let ddayEditing = null, ddayCats = [], ddayRows = [];
+const ddayItem = (d) => `
+  <div class="dday dday-${ddayTone(d.n)}">
+    <span class="dday-n">${ddayLabel(d.n)}</span>
+    <span class="dday-title" title="${esc(d.title)}">${esc(d.title)}</span>
+    <span class="dday-when">${esc(d.date)}</span>
+    <span class="dday-act">
+      <button class="icon-btn icon-btn-sm" type="button" data-dday-edit="${d.id}" aria-label="${esc(d.title)} 수정" title="수정">${icon('edit')}</button>
+      <button class="icon-btn icon-btn-sm" type="button" data-dday-del="${d.id}" aria-label="${esc(d.title)} 삭제" title="삭제">${icon('close')}</button>
+    </span>
+  </div>`;
 async function loadDdays() {
   try {
-    const { ddays } = await api('/ddays');
+    const { ddays, categories } = await api('/ddays');
     const list = $('#ddayList'); if (!list) return;
-    const cnt = $('#ddayCount'); cnt.textContent = ddays.length ? `${ddays.length}개` : '';
-    const rows = ddays.map((d) => ({ ...d, n: leftDays(d.date) }));
-    rows.sort((a, b) => (a.n < 0) - (b.n < 0) || (a.n < 0 ? b.n - a.n : a.n - b.n));   // 남은 것 먼저, 지난 것은 뒤로
-    list.innerHTML = rows.length ? rows.map((d) => `
-      <div class="dday dday-${ddayTone(d.n)}">
-        <span class="dday-n">${ddayLabel(d.n)}</span>
-        <span class="dday-title" title="${esc(d.title)}">${esc(d.title)}</span>
-        <span class="dday-when">${esc(d.date)}</span>
-        <span class="dday-act">
-          <button class="icon-btn icon-btn-sm" type="button" data-dday-edit="${d.id}" aria-label="${esc(d.title)} 수정" title="수정">${icon('edit')}</button>
-          <button class="icon-btn icon-btn-sm" type="button" data-dday-del="${d.id}" aria-label="${esc(d.title)} 삭제" title="삭제">${icon('close')}</button>
-        </span>
-      </div>`).join('') : '<p class="empty-inline">SSL 인증서, 라이선스 만료일처럼 기억해 둘 날짜를 아래에 추가해 보세요.</p>';
-    list._rows = rows;
+    ddayCats = categories;
+    $('#ddayCount').textContent = ddays.length ? `${ddays.length}개` : '';
+    const sel = $('#ddayCat'), keep = sel.value;
+    sel.innerHTML = `<option value="">미분류</option>` + categories.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+    sel.value = categories.some((c) => c.id === keep) ? keep : '';
+    ddayRows = ddays.map((d) => ({ ...d, n: leftDays(d.date) }));
+    const order = (a, b) => (a.n < 0) - (b.n < 0) || (a.n < 0 ? b.n - a.n : a.n - b.n);   // 남은 것 먼저, 지난 것은 뒤로
+    const groups = [...categories.map((c) => ({ cat: c, items: [] })), { cat: null, items: [] }];
+    ddayRows.forEach((d) => (groups.find((g) => (g.cat ? g.cat.id : null) === d.category_id) || groups.at(-1)).items.push(d));
+    groups.forEach((g) => g.items.sort(order));
+    const shown = groups.filter((g) => g.cat || g.items.length);   // 미분류는 항목이 있을 때만
+    list.innerHTML = shown.length ? shown.map((g) => `
+      <section class="dday-group">
+        <h3 class="dday-group-title"><span>${g.cat ? esc(g.cat.name) : '미분류'}</span><span class="muted">${g.items.length}</span>
+          ${g.cat ? `<span class="dday-act">
+            <button class="icon-btn icon-btn-sm" type="button" data-cat-ren="${g.cat.id}" aria-label="${esc(g.cat.name)} 이름 바꾸기" title="이름 바꾸기">${icon('edit')}</button>
+            <button class="icon-btn icon-btn-sm" type="button" data-cat-del="${g.cat.id}" aria-label="${esc(g.cat.name)} 삭제" title="카테고리 삭제 (항목은 미분류로)">${icon('close')}</button></span>` : ''}</h3>
+        ${g.items.length ? g.items.map(ddayItem).join('') : '<p class="empty-inline dday-empty">아직 항목이 없어요</p>'}
+      </section>`).join('') : '<p class="empty-inline">SSL 인증서, 라이선스 만료일처럼 기억해 둘 날짜를 아래에 추가해 보세요.</p>';
   } catch (e) { fill('#ddayList', errLine(e)); }
 }
 function wireDdays() {
   const form = $('#ddayForm'); if (!form) return;
-  const title = $('#ddayTitle'), date = $('#ddayDate'), days = $('#ddayDays');
-  const reset = () => { ddayEditing = null; form.reset(); $('#ddaySubmit').textContent = '추가'; $('#ddayCancel').hidden = true; };
+  const title = $('#ddayTitle'), date = $('#ddayDate'), days = $('#ddayDays'), cat = $('#ddayCat');
+  const reset = () => { ddayEditing = null; const c = cat.value; form.reset(); cat.value = c; $('#ddaySubmit').textContent = '추가'; $('#ddayCancel').hidden = true; };
   days.addEventListener('input', () => { if (days.value !== '') date.value = ymd(new Date(Date.now() + Number(days.value) * DAY_MS)); });
   date.addEventListener('input', () => { days.value = date.value ? Math.max(0, leftDays(date.value)) : ''; });
   $('#ddayCancel').addEventListener('click', reset);
@@ -652,23 +673,38 @@ function wireDdays() {
     e.preventDefault();
     if (!date.value) return toast('날짜나 남은 일수를 넣어 주세요', true);
     try {
-      await api(ddayEditing ? `/ddays/${ddayEditing}` : '/ddays', jsonBody({ title: title.value, date: date.value }));
+      await api(ddayEditing ? `/ddays/${ddayEditing}` : '/ddays', jsonBody({ title: title.value, date: date.value, category_id: cat.value }));
       reset(); loadDdays();
     } catch (err) { toast(err.message, true); }
   });
+  $('#ddayCatForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = $('#ddayCatName');
+    try { const { category } = await api('/dday-categories', jsonBody({ name: name.value })); name.value = ''; await loadDdays(); cat.value = category.id; }
+    catch (err) { toast(err.message, true); }
+  });
   $('#ddayList').addEventListener('click', async (e) => {
     const ed = e.target.closest('[data-dday-edit]'), del = e.target.closest('[data-dday-del]');
-    const rows = $('#ddayList')._rows || [];
-    if (ed) {
-      const d = rows.find((r) => r.id === ed.dataset.ddayEdit); if (!d) return;
-      ddayEditing = d.id; title.value = d.title; date.value = d.date; days.value = Math.max(0, d.n);
-      $('#ddaySubmit').textContent = '저장'; $('#ddayCancel').hidden = false; title.focus();
-    } else if (del) {
-      const d = rows.find((r) => r.id === del.dataset.ddayDel); if (!d) return;
-      if (!await confirmDelete(d.title, 'D-day')) return;
-      try { await api(`/ddays/${d.id}`, { method: 'DELETE' }); if (ddayEditing === d.id) reset(); loadDdays(); }
-      catch (err) { toast(err.message, true); }
-    }
+    const ren = e.target.closest('[data-cat-ren]'), cdel = e.target.closest('[data-cat-del]');
+    try {
+      if (ed) {
+        const d = ddayRows.find((r) => r.id === ed.dataset.ddayEdit); if (!d) return;
+        ddayEditing = d.id; title.value = d.title; date.value = d.date; days.value = Math.max(0, d.n); cat.value = d.category_id || '';
+        $('#ddaySubmit').textContent = '저장'; $('#ddayCancel').hidden = false; title.focus();
+      } else if (del) {
+        const d = ddayRows.find((r) => r.id === del.dataset.ddayDel); if (!d) return;
+        if (!await confirmDelete(d.title, 'D-day')) return;
+        await api(`/ddays/${d.id}`, { method: 'DELETE' }); if (ddayEditing === d.id) reset(); loadDdays();
+      } else if (ren) {
+        const c = ddayCats.find((x) => x.id === ren.dataset.catRen); if (!c) return;
+        const name = (prompt('카테고리 이름', c.name) || '').trim();
+        if (name && name !== c.name) { await api(`/dday-categories/${c.id}`, jsonBody({ name })); loadDdays(); }
+      } else if (cdel) {
+        const c = ddayCats.find((x) => x.id === cdel.dataset.catDel); if (!c) return;
+        if (!await confirmDelete(c.name, '카테고리')) return;
+        await api(`/dday-categories/${c.id}`, { method: 'DELETE' }); loadDdays();
+      }
+    } catch (err) { toast(err.message, true); }
   });
 }
 

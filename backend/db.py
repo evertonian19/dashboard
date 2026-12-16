@@ -58,6 +58,9 @@ def init_schema():
             CREATE TABLE IF NOT EXISTS ddays (
                 id TEXT PRIMARY KEY, title TEXT NOT NULL, date TEXT NOT NULL, created_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS dday_categories (
+                id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, created_at TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS memos (
                 id TEXT PRIMARY KEY, body TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
             );
@@ -81,7 +84,7 @@ def init_schema():
                                     ("posts", "pinned", "INTEGER NOT NULL DEFAULT 0"),
                                     ("posts", "updated_at", "TEXT"), ("files", "deleted_at", "TEXT"),
                                     ("files", "title", "TEXT"), ("files", "note", "TEXT"), ("files", "grp", "TEXT"), ("files", "folder_id", "TEXT"),
-                                    ("links", "folder_id", "TEXT"), ("links", "icon", "TEXT")):
+                                    ("links", "folder_id", "TEXT"), ("links", "icon", "TEXT"), ("ddays", "category_id", "TEXT")):
             if column not in [r[1] for r in conn.execute(f"PRAGMA table_info({table})")]:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
         # 예전 "묶음"(files.grp)을 최상위 폴더로 옮깁니다 (한 번만)

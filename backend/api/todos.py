@@ -78,8 +78,14 @@ class TodosMixin:
 
     def list_ddays(self):
         with db() as conn:
-            rows = [dict(r) for r in conn.execute("SELECT id, title, date FROM ddays ORDER BY date, created_at, rowid")]
-        self.send_json({"ddays": rows, "today": datetime.now().strftime("%Y-%m-%d")})
+            cats = [dict(r) for r in conn.execute("SELECT id, name FROM dday_categories ORDER BY created_at, rowid")]
+            rows = [dict(r) for r in conn.execute(
+                "SELECT id, title, date, category_id FROM ddays ORDER BY date, created_at, rowid")]
+        known = {c["id"] for c in cats}
+        for r in rows:
+            if r["category_id"] not in known:
+                r["category_id"] = None
+        self.send_json({"ddays": rows, "categories": cats, "today": datetime.now().strftime("%Y-%m-%d")})
 
     def dday_fields(self):
         data = self.read_json()
@@ -95,25 +101,71 @@ class TodosMixin:
             return self.fail(400, "제목을 입력해 주세요")
         if not 2000 <= day.year <= 2100:
             return self.fail(400, "날짜 범위가 올바르지 않아요")
-        return title, date
+        cat = str(data.get("category_id") or "") or None
+        if cat:
+            with db() as conn:
+                if not conn.execute("SELECT 1 FROM dday_categories WHERE id = ?", (cat,)).fetchone():
+                    return self.fail(404, "없는 카테고리예요")
+        return title, date, cat
 
     def create_dday(self):
         fields = self.dday_fields()
         if not fields:
             return
-        row = {"id": uuid.uuid4().hex[:12], "title": fields[0], "date": fields[1], "created_at": now_iso()}
+        row = {"id": uuid.uuid4().hex[:12], "title": fields[0], "date": fields[1], "category_id": fields[2], "created_at": now_iso()}
         with db() as conn:
-            conn.execute("INSERT INTO ddays (id, title, date, created_at) VALUES (:id, :title, :date, :created_at)", row)
-        self.send_json({"dday": {k: row[k] for k in ("id", "title", "date")}}, 201)
+            conn.execute("INSERT INTO ddays (id, title, date, category_id, created_at) "
+                         "VALUES (:id, :title, :date, :category_id, :created_at)", row)
+        self.send_json({"dday": {k: row[k] for k in ("id", "title", "date", "category_id")}}, 201)
 
     def update_dday(self, dday_id):
         fields = self.dday_fields()
         if not fields:
             return
         with db() as conn:
-            done = conn.execute("UPDATE ddays SET title = ?, date = ? WHERE id = ?", (*fields, dday_id)).rowcount
+            done = conn.execute("UPDATE ddays SET title = ?, date = ?, category_id = ? WHERE id = ?",
+                                (*fields, dday_id)).rowcount
         if not done:
             return self.fail(404, "이미 삭제됐거나 없는 항목이에요")
+        self.send_json({"ok": True})
+
+    def dday_category_name(self):
+        data = self.read_json()
+        if data is None:
+            return None
+        name = one_line(data.get("name"), 30)
+        return name or self.fail(400, "카테고리 이름을 입력해 주세요")
+
+    def create_dday_category(self):
+        name = self.dday_category_name()
+        if not name:
+            return
+        row = {"id": uuid.uuid4().hex[:12], "name": name, "created_at": now_iso()}
+        with db() as conn:
+            if conn.execute("SELECT 1 FROM dday_categories WHERE name = ?", (name,)).fetchone():
+                return self.fail(409, "이미 있는 카테고리예요")
+            conn.execute("INSERT INTO dday_categories (id, name, created_at) VALUES (:id, :name, :created_at)", row)
+        self.send_json({"category": {"id": row["id"], "name": name}}, 201)
+
+    def rename_dday_category(self, cat_id):
+        name = self.dday_category_name()
+        if not name:
+            return
+        with db() as conn:
+            if conn.execute("SELECT 1 FROM dday_categories WHERE name = ? AND id != ?", (name, cat_id)).fetchone():
+                return self.fail(409, "이미 있는 카테고리예요")
+            done = conn.execute("UPDATE dday_categories SET name = ? WHERE id = ?", (name, cat_id)).rowcount
+        if not done:
+            return self.fail(404, "없는 카테고리예요")
+        self.send_json({"ok": True})
+
+    def delete_dday_category(self, cat_id):
+        """The D-days inside stay and move to 미분류."""
+        with db() as conn:
+            done = conn.execute("DELETE FROM dday_categories WHERE id = ?", (cat_id,)).rowcount
+            conn.execute("UPDATE ddays SET category_id = NULL WHERE category_id = ?", (cat_id,))
+        if not done:
+            return self.fail(404, "이미 삭제됐거나 없는 카테고리예요")
         self.send_json({"ok": True})
 
     def list_memos(self):
