@@ -17,7 +17,9 @@ import { USAGE_POLL_MS, loadUsage, tickUsage } from './usage.js';
 ------------------------------------------------------------------- */
 function renderHome(menu) {
   return `
-    <header class="page-head">
+    <div class="home-cols" id="homeCols">
+    <div class="home-main">
+    <header class="page-head home-head">
       <div>
         <p class="eyebrow">${esc(menu.label)}</p>
         <h1 class="page-title quote-text" id="greeting">안녕하세요</h1>
@@ -30,8 +32,6 @@ function renderHome(menu) {
       </div>
     </header>
 
-    <div class="home-cols" id="homeCols">
-    <div class="home-main">
     <section class="hero" id="usage" data-card="usage" aria-label="Claude 사용량">
       <div><p class="hero-kicker">Claude 사용량</p><h2 class="hero-title">불러오는 중…</h2></div>
     </section>
