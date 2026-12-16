@@ -11,7 +11,7 @@
 ------------------------------------------------------------------- */
 // render / mount 는 shell/menus.js 에서 연결합니다 (뷰 → 셸 순환 import 를 피하려고 나눴습니다).
 const MENUS = [
-  { id: 'menu1', label: 'Menu 1', icon: 'home' },
+  { id: 'menu1', label: 'Menu 1', icon: 'home', wide: true },
   { id: 'menu2', label: 'Menu 2', icon: 'grid' },
   { id: 'menu3', label: 'Menu 3', icon: 'note' },
   { id: 'menu4', label: 'Menu 4', icon: 'folder' },

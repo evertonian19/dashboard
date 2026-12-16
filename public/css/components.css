@@ -92,9 +92,14 @@ a.card:hover { transform: translateY(-4px); box-shadow: var(--shadow-pop); }
 .drop .card-icon { margin-bottom: 4px; }
 .card.over { outline: 2px dashed var(--blue); outline-offset: -8px; }
 
-/* D-day: 홈 맨 위에 넓게 */
-.span-3 { grid-column: 1 / -1; }
-.dday-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+/* 홈: 왼쪽에 기존 카드, 오른쪽 빈 공간 전체를 D-day 칸으로 */
+.home-cols { display: grid; grid-template-columns: minmax(0, 1160px) minmax(300px, 460px); gap: 16px; align-items: stretch; }
+.home-cols.no-side { grid-template-columns: minmax(0, 1160px); }
+.home-main { min-width: 0; }
+.home-main > .hero { margin-top: 0; }
+.home-side { min-width: 0; }
+.dday-card { position: sticky; top: 12px; display: flex; flex-direction: column; min-height: calc(100vh - 220px); margin-top: 0; }
+.dday-list { flex: 1; display: flex; flex-direction: column; gap: 10px; align-content: flex-start; }
 .dday { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 14px; padding: 12px 14px; border: 1px solid var(--line); border-left-width: 4px; border-radius: 6px; background: var(--surface); }
 .dday-n { grid-row: 1 / 3; min-width: 74px; font-size: 26px; font-weight: 800; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
 .dday-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -107,7 +112,12 @@ a.card:hover { transform: translateY(-4px); box-shadow: var(--shadow-pop); }
 .dday-past { opacity: .55; }
 .dday-form { margin-top: 12px; flex-wrap: wrap; }
 .dday-form .field { min-width: 0; }
-.dday-form #ddayTitle { flex: 1 1 220px; }
+.dday-form #ddayTitle { flex: 1 1 100%; }
+.dday-form .dday-date { flex: 1 1 140px; }
 .dday-days { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 13px; }
-.dday-days .field { width: 110px; }
+.dday-days .field { width: 100px; }
 @media (hover: none) { .dday-act { opacity: 1; } }
+@media (max-width: 1000px) {
+  .home-cols, .home-cols.no-side { grid-template-columns: minmax(0, 1fr); }
+  .dday-card { position: static; min-height: 0; }
+}

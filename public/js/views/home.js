@@ -30,6 +30,8 @@ function renderHome(menu) {
       </div>
     </header>
 
+    <div class="home-cols" id="homeCols">
+    <div class="home-main">
     <section class="hero" id="usage" data-card="usage" aria-label="Claude 사용량">
       <div><p class="hero-kicker">Claude 사용량</p><h2 class="hero-title">불러오는 중…</h2></div>
     </section>
@@ -52,18 +54,6 @@ function renderHome(menu) {
         <p class="card-label">저장 용량</p>
         <p class="card-value" id="statSize">—</p>
         <p class="card-note">등록된 파일 합계</p>
-      </article>
-
-      <article class="card span-3" data-card="dday">
-        <div class="card-head"><h2 class="card-title">D-day <span class="muted" id="ddayCount"></span></h2></div>
-        <div class="dday-list" id="ddayList"><p class="empty-inline">불러오는 중…</p></div>
-        <form class="inline-form dday-form" id="ddayForm">
-          <input class="field" id="ddayTitle" type="text" maxlength="60" placeholder="제목 (예: SSL 인증서 만료)" aria-label="D-day 제목" autocomplete="off" required>
-          <input class="field dday-date" id="ddayDate" type="date" aria-label="날짜" required>
-          <label class="dday-days"><input class="field" id="ddayDays" type="number" min="0" max="36500" placeholder="남은 일수" aria-label="남은 일수"><span>일 뒤</span></label>
-          <button class="btn btn-soft" type="submit" id="ddaySubmit">추가</button>
-          <button class="btn btn-ghost" type="button" id="ddayCancel" hidden>취소</button>
-        </form>
       </article>
 
       <article class="card span-2" data-card="todos">
@@ -128,7 +118,22 @@ function renderHome(menu) {
         <div class="bars" id="bars"></div>
         <p class="card-note" id="barsNote"></p>
       </article>
-    </section>`;
+    </section>
+    </div>
+    <aside class="home-side" aria-label="D-day">
+      <article class="card dday-card" data-card="dday">
+        <div class="card-head"><h2 class="card-title">D-day <span class="muted" id="ddayCount"></span></h2></div>
+        <div class="dday-list" id="ddayList"><p class="empty-inline">불러오는 중…</p></div>
+        <form class="inline-form dday-form" id="ddayForm">
+          <input class="field" id="ddayTitle" type="text" maxlength="60" placeholder="제목 (예: SSL 인증서 만료)" aria-label="D-day 제목" autocomplete="off" required>
+          <input class="field dday-date" id="ddayDate" type="date" aria-label="날짜" required>
+          <label class="dday-days"><input class="field" id="ddayDays" type="number" min="0" max="36500" placeholder="남은 일수" aria-label="남은 일수"><span>일 뒤</span></label>
+          <button class="btn btn-soft" type="submit" id="ddaySubmit">추가</button>
+          <button class="btn btn-ghost" type="button" id="ddayCancel" hidden>취소</button>
+        </form>
+      </article>
+    </aside>
+    </div>`;
 }
 
 // 메인 화면 카드: [id, 이름]. Claude 사용량은 항상 맨 위이고 숨기기만 됩니다.
@@ -157,9 +162,10 @@ function applyHomeLayout() {
     const el = document.querySelector(`[data-card="${id}"]`);
     if (!el) return;
     el.hidden = hidden.has(id);
-    if (id !== 'usage') grid.appendChild(el);   // 저장된 순서대로 다시 배치
+    if (id !== 'usage' && id !== 'dday') grid.appendChild(el);   // 저장된 순서대로 다시 배치 (D-day 는 오른쪽 칸 고정)
   });
-  grid.hidden = order.every((id) => id === 'usage' || hidden.has(id));
+  grid.hidden = order.every((id) => id === 'usage' || id === 'dday' || hidden.has(id));
+  $('#homeCols').classList.toggle('no-side', hidden.has('dday'));
 }
 
 function openHomeEditor() {
