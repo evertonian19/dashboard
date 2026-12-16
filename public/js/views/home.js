@@ -54,6 +54,18 @@ function renderHome(menu) {
         <p class="card-note">등록된 파일 합계</p>
       </article>
 
+      <article class="card span-3" data-card="dday">
+        <div class="card-head"><h2 class="card-title">D-day <span class="muted" id="ddayCount"></span></h2></div>
+        <div class="dday-list" id="ddayList"><p class="empty-inline">불러오는 중…</p></div>
+        <form class="inline-form dday-form" id="ddayForm">
+          <input class="field" id="ddayTitle" type="text" maxlength="60" placeholder="제목 (예: SSL 인증서 만료)" aria-label="D-day 제목" autocomplete="off" required>
+          <input class="field dday-date" id="ddayDate" type="date" aria-label="날짜" required>
+          <label class="dday-days"><input class="field" id="ddayDays" type="number" min="0" max="36500" placeholder="남은 일수" aria-label="남은 일수"><span>일 뒤</span></label>
+          <button class="btn btn-soft" type="submit" id="ddaySubmit">추가</button>
+          <button class="btn btn-ghost" type="button" id="ddayCancel" hidden>취소</button>
+        </form>
+      </article>
+
       <article class="card span-2" data-card="todos">
         <div class="card-head"><h2 class="card-title">오늘 할 일</h2><a class="btn btn-ghost btn-sm" href="#menu7">전체 보기</a></div>
         <ul class="rows" id="homeTodos"><li class="empty-inline">불러오는 중…</li></ul>
@@ -120,7 +132,7 @@ function renderHome(menu) {
 }
 
 // 메인 화면 카드: [id, 이름]. Claude 사용량은 항상 맨 위이고 숨기기만 됩니다.
-const HOME_CARDS = [['usage', 'Claude 사용량'], ['diagram', '다이어그램 수'], ['document', '문서 수'], ['size', '저장 용량'],
+const HOME_CARDS = [['usage', 'Claude 사용량'], ['dday', 'D-day'], ['diagram', '다이어그램 수'], ['document', '문서 수'], ['size', '저장 용량'],
   ['todos', '오늘 할 일'], ['weather', '날씨'], ['links', '즐겨찾기'], ['secrets', '암호 메모'], ['system', '서버 상태'], ['memos', '메모'],
   ['oci', 'Oracle VM'], ['activity', '최근 활동'], ['tokens', '최근 7일 토큰']];
 const homeLayout = () => {
@@ -548,6 +560,8 @@ function mountHome() {
   start(['diagram', 'document', 'size', 'activity'].some(cardOn), loadSummary, 30000);
   start(usageOn, loadUsage, USAGE_POLL_MS);
   if (usageOn) every(1000, tickUsage);
+  wireDdays();
+  start(cardOn('dday'), loadDdays, 3600000);
   start(cardOn('todos'), loadTodos);
   start(cardOn('links'), loadLinks);
   // 암호 메모: 제목만 보여 주고, 내용은 암호 메모 메뉴에서 암호를 입력해야 열립니다
@@ -591,6 +605,65 @@ async function loadSummary() {
   } catch (e) {
     if ($('#activity')) $('#activity').innerHTML = `<li class="empty-inline">${esc(e.message)}</li>`;
   }
+}
+
+/* D-day: 제목 + 날짜(또는 며칠 뒤)만 넣으면 남은 날을 홈에 계속 보여 줍니다 */
+const DAY_MS = 86400000;
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const midnight = (iso) => new Date(`${iso}T00:00:00`);
+const leftDays = (iso) => Math.round((midnight(iso) - midnight(ymd(new Date()))) / DAY_MS);
+const ddayLabel = (n) => n === 0 ? 'D-Day' : n > 0 ? `D-${n}` : `D+${-n}`;
+const ddayTone = (n) => n < 0 ? 'past' : n <= 7 ? 'hot' : n <= 30 ? 'soon' : 'ok';
+let ddayEditing = null;
+async function loadDdays() {
+  try {
+    const { ddays } = await api('/ddays');
+    const list = $('#ddayList'); if (!list) return;
+    const cnt = $('#ddayCount'); cnt.textContent = ddays.length ? `${ddays.length}개` : '';
+    const rows = ddays.map((d) => ({ ...d, n: leftDays(d.date) }));
+    rows.sort((a, b) => (a.n < 0) - (b.n < 0) || (a.n < 0 ? b.n - a.n : a.n - b.n));   // 남은 것 먼저, 지난 것은 뒤로
+    list.innerHTML = rows.length ? rows.map((d) => `
+      <div class="dday dday-${ddayTone(d.n)}">
+        <span class="dday-n">${ddayLabel(d.n)}</span>
+        <span class="dday-title" title="${esc(d.title)}">${esc(d.title)}</span>
+        <span class="dday-when">${esc(d.date)}</span>
+        <span class="dday-act">
+          <button class="icon-btn icon-btn-sm" type="button" data-dday-edit="${d.id}" aria-label="${esc(d.title)} 수정" title="수정">${icon('edit')}</button>
+          <button class="icon-btn icon-btn-sm" type="button" data-dday-del="${d.id}" aria-label="${esc(d.title)} 삭제" title="삭제">${icon('close')}</button>
+        </span>
+      </div>`).join('') : '<p class="empty-inline">SSL 인증서, 라이선스 만료일처럼 기억해 둘 날짜를 아래에 추가해 보세요.</p>';
+    list._rows = rows;
+  } catch (e) { fill('#ddayList', errLine(e)); }
+}
+function wireDdays() {
+  const form = $('#ddayForm'); if (!form) return;
+  const title = $('#ddayTitle'), date = $('#ddayDate'), days = $('#ddayDays');
+  const reset = () => { ddayEditing = null; form.reset(); $('#ddaySubmit').textContent = '추가'; $('#ddayCancel').hidden = true; };
+  days.addEventListener('input', () => { if (days.value !== '') date.value = ymd(new Date(Date.now() + Number(days.value) * DAY_MS)); });
+  date.addEventListener('input', () => { days.value = date.value ? Math.max(0, leftDays(date.value)) : ''; });
+  $('#ddayCancel').addEventListener('click', reset);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!date.value) return toast('날짜나 남은 일수를 넣어 주세요', true);
+    try {
+      await api(ddayEditing ? `/ddays/${ddayEditing}` : '/ddays', jsonBody({ title: title.value, date: date.value }));
+      reset(); loadDdays();
+    } catch (err) { toast(err.message, true); }
+  });
+  $('#ddayList').addEventListener('click', async (e) => {
+    const ed = e.target.closest('[data-dday-edit]'), del = e.target.closest('[data-dday-del]');
+    const rows = $('#ddayList')._rows || [];
+    if (ed) {
+      const d = rows.find((r) => r.id === ed.dataset.ddayEdit); if (!d) return;
+      ddayEditing = d.id; title.value = d.title; date.value = d.date; days.value = Math.max(0, d.n);
+      $('#ddaySubmit').textContent = '저장'; $('#ddayCancel').hidden = false; title.focus();
+    } else if (del) {
+      const d = rows.find((r) => r.id === del.dataset.ddayDel); if (!d) return;
+      if (!await confirmDelete(d.title, 'D-day')) return;
+      try { await api(`/ddays/${d.id}`, { method: 'DELETE' }); if (ddayEditing === d.id) reset(); loadDdays(); }
+      catch (err) { toast(err.message, true); }
+    }
+  });
 }
 
 const dayName = (iso, i) => i === 0 ? '오늘' : i === 1 ? '내일' : new Date(iso + 'T00:00:00').toLocaleDateString('ko-KR', { weekday: 'short' });

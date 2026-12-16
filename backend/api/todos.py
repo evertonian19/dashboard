@@ -76,6 +76,46 @@ class TodosMixin:
             return self.fail(404, "이미 삭제됐거나 없는 항목이에요")
         self.send_json({"ok": True})
 
+    def list_ddays(self):
+        with db() as conn:
+            rows = [dict(r) for r in conn.execute("SELECT id, title, date FROM ddays ORDER BY date, created_at, rowid")]
+        self.send_json({"ddays": rows, "today": datetime.now().strftime("%Y-%m-%d")})
+
+    def dday_fields(self):
+        data = self.read_json()
+        if data is None:
+            return None
+        title = one_line(data.get("title"), 60)
+        date = str(data.get("date", "")).strip()
+        try:
+            day = datetime.strptime(date, "%Y-%m-%d")
+        except ValueError:
+            return self.fail(400, "날짜 형식이 올바르지 않아요")
+        if not title:
+            return self.fail(400, "제목을 입력해 주세요")
+        if not 2000 <= day.year <= 2100:
+            return self.fail(400, "날짜 범위가 올바르지 않아요")
+        return title, date
+
+    def create_dday(self):
+        fields = self.dday_fields()
+        if not fields:
+            return
+        row = {"id": uuid.uuid4().hex[:12], "title": fields[0], "date": fields[1], "created_at": now_iso()}
+        with db() as conn:
+            conn.execute("INSERT INTO ddays (id, title, date, created_at) VALUES (:id, :title, :date, :created_at)", row)
+        self.send_json({"dday": {k: row[k] for k in ("id", "title", "date")}}, 201)
+
+    def update_dday(self, dday_id):
+        fields = self.dday_fields()
+        if not fields:
+            return
+        with db() as conn:
+            done = conn.execute("UPDATE ddays SET title = ?, date = ? WHERE id = ?", (*fields, dday_id)).rowcount
+        if not done:
+            return self.fail(404, "이미 삭제됐거나 없는 항목이에요")
+        self.send_json({"ok": True})
+
     def list_memos(self):
         with db() as conn:
             rows = [dict(r) for r in conn.execute(
