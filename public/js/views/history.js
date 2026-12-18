@@ -33,7 +33,7 @@ function renderHistory(menu) {
         <p class="page-desc">카테고리를 고르고 한 줄씩 남겨 두세요. 쓴 날짜가 함께 기록돼요.</p>
       </div>
     </header>
-    <div class="hist">
+    <div class="history-wrap">
       <nav class="hist-cats card" id="histCats" aria-label="카테고리"><p class="empty-inline">불러오는 중…</p></nav>
       <section class="hist-main card" id="histMain" aria-live="polite">
         <form class="hist-form" id="histForm">

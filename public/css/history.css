@@ -1,5 +1,5 @@
 /* 히스토리 메뉴 — 왼쪽 카테고리 세로 목록 + 가운데 입력칸/기록 */
-.hist { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: start; }
+.history-wrap { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: start; }
 .hist-cats { display: flex; flex-direction: column; gap: 2px; padding: 8px; position: sticky; top: 12px; max-height: calc(100vh - 40px); overflow-y: auto; }
 .hist-cat { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-left: 3px solid transparent; border-radius: 3px; background: transparent; color: var(--ink-2); font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
 .hist-cat svg { flex: none; width: 17px; height: 17px; color: var(--ink-3); }
@@ -26,10 +26,11 @@
 .hist-entry:hover .icon-btn, .hist-entry .icon-btn:focus-visible { opacity: 1; }
 
 @media (max-width: 760px) {
-  .hist { grid-template-columns: 1fr; }
+  .history-wrap { grid-template-columns: 1fr; }
   .hist-cats { flex-direction: row; overflow-x: auto; overflow-y: hidden; position: static; max-height: none; padding: 6px; }
   .hist-cat { width: auto; flex: none; max-width: 200px; border-left: 0; border-bottom: 3px solid transparent; }
   .hist-cat[aria-current="true"] { border-bottom-color: var(--blue); }
   .hist-form { flex-wrap: wrap; }
   .hist-form .field { flex-basis: 100%; }
+  .hist-form .btn { flex: 1; height: 44px; }
 }
