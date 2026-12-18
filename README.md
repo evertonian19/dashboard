@@ -1,7 +1,7 @@
 # dashboard
 
 Personal dashboard. A stdlib-only Python server (no dependencies to install) and a vanilla JS frontend (no build step).
-Home (todos, notes, favorites, weather, server status, Claude usage), diagrams, board, documents, mail check and settings in one place, laid out like the Football Manager 27 top menu bar.
+Home (todos, notes, favorites, weather, server status, Claude usage), diagrams, board, documents, history (dated one-line log per File-menu folder), mail check and settings in one place, laid out like the Football Manager 27 top menu bar.
 
 ## Layout
 

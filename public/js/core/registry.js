@@ -15,6 +15,7 @@ const MENUS = [
   { id: 'menu2', label: 'Menu 2', icon: 'grid' },
   { id: 'menu3', label: 'Menu 3', icon: 'note' },
   { id: 'menu4', label: 'Menu 4', icon: 'folder' },
+  { id: 'menu10', label: 'History', icon: 'clock' },
   { id: 'menu5', label: 'Menu 5', icon: 'gear', foot: true },  // 메뉴바 맨 아래 톱니바퀴
   { id: 'menu6', label: 'Menu 6', icon: 'mail' },
   { id: 'menu7', label: 'Menu 7', icon: 'check' },

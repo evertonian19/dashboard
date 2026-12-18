@@ -170,6 +170,16 @@ def main():
     c.call("POST", f"/api/memos/{memo_id}", {"body": "메모 수정"})
     c.call("GET", "/api/memos")
     c.call("DELETE", f"/api/memos/{memo_id}")
+    # history: categories are the top-level folders of the File menu
+    _, hist_folder, _ = c.call("POST", "/api/folders", {"kind": "document", "name": "히스토리 시험"})
+    hist_folder_id = hist_folder["folder"]["id"]
+    _, hist, _ = c.call("POST", "/api/history", {"folder_id": hist_folder_id, "body": "16:37 SSD 용량증설 128 -> 632"})
+    c.call("POST", "/api/history", {"folder_id": hist_folder_id, "body": "  "}, note="empty")
+    c.call("POST", "/api/history", {"folder_id": "000000000000", "body": "x"}, note="no such category")
+    c.call("GET", f"/api/history?folder={hist_folder_id}")
+    c.call("DELETE", f"/api/history/{hist['entry']['id']}")
+    c.call("DELETE", f"/api/history/{hist['entry']['id']}", note="already gone")
+    c.call("DELETE", f"/api/folders/{hist_folder_id}")
     c.call("POST", "/api/links", {"title": "예시", "url": "example.com"})
     c.call("POST", "/api/links", {"title": "나쁨", "url": "javascript:alert(1)"}, note="bad url")
     _, links, _ = c.call("GET", "/api/links")

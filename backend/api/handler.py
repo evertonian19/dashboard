@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlparse
 
 from backend.api.board import BoardMixin
 from backend.api.files import FilesMixin
+from backend.api.history import HistoryMixin
 from backend.api.mail import MailMixin
 from backend.api.settings import SettingsMixin
 from backend.api.summary import SummaryMixin
@@ -34,7 +35,7 @@ from backend.usage import claude_usage
 # ---------------------------------------------------------------------------
 # HTTP
 # ---------------------------------------------------------------------------
-class Handler(BoardMixin, FilesMixin, TodosMixin, VaultMixin, MailMixin, SettingsMixin, WeatherMixin, SummaryMixin, BaseHTTPRequestHandler):
+class Handler(BoardMixin, FilesMixin, HistoryMixin, TodosMixin, VaultMixin, MailMixin, SettingsMixin, WeatherMixin, SummaryMixin, BaseHTTPRequestHandler):
     server_version = "Dashboard"
     protocol_version = "HTTP/1.1"
 
@@ -93,6 +94,7 @@ class Handler(BoardMixin, FilesMixin, TodosMixin, VaultMixin, MailMixin, Setting
                 "/api/config": self.config, "/api/summary": self.summary,
                 "/api/categories": self.list_categories, "/api/posts": self.list_posts,
                 "/api/todos": self.list_todos, "/api/memos": self.list_memos, "/api/ddays": self.list_ddays,
+                "/api/history": lambda: self.list_history(q),
                 "/api/links": self.list_links, "/api/vault": self.list_vault, "/api/trash": self.list_trash,
                 "/api/logins": self.list_logins, "/api/weather": self.get_weather,
                 "/api/mail": lambda: self.send_json(mail_overview()),
@@ -187,6 +189,7 @@ class Handler(BoardMixin, FilesMixin, TodosMixin, VaultMixin, MailMixin, Setting
             ("/api/todos", self.create_todo), ("/api/todos/ID", self.update_todo),
             ("/api/dday-categories", self.create_dday_category), ("/api/dday-categories/ID", self.rename_dday_category),
             ("/api/ddays", self.create_dday), ("/api/ddays/ID", self.update_dday),
+            ("/api/history", self.create_history),
             ("/api/memos", self.create_memo), ("/api/memos/ID", self.update_memo),
             ("/api/links", self.create_link), ("/api/links/ID", self.update_link),
             ("/api/vault", self.create_vault), ("/api/vault/ID", self.update_vault),
@@ -203,6 +206,7 @@ class Handler(BoardMixin, FilesMixin, TodosMixin, VaultMixin, MailMixin, Setting
             ("/api/categories/ID", self.delete_category),
             ("/api/todos/ID", lambda i: self.delete_row("todos", i)),
             ("/api/ddays/ID", lambda i: self.delete_row("ddays", i)), ("/api/dday-categories/ID", self.delete_dday_category),
+            ("/api/history/ID", lambda i: self.delete_row("history", i)),
             ("/api/memos/ID", lambda i: self.delete_row("memos", i)),
             ("/api/links/ID", lambda i: self.delete_row("links", i)),
             ("/api/link-folders/ID", self.delete_link_folder),
