@@ -1,4 +1,4 @@
-"""OCI: node-pool retry progress and this month's cost."""
+"""OCI: VM-creation retry progress and this month's cost."""
 import json
 import os
 import re
@@ -10,8 +10,8 @@ from backend.db import now_iso
 
 
 # ---------------------------------------------------------------------------
-# OCI: progress of the node-pool retry loop (~/oci-oke) and this month's cost.
-OCI_DIR = os.environ.get("OCI_DIR", os.path.expanduser("~/oci-oke"))
+# OCI: progress of the VM retry loop (~/oci-tf-vm/retry.sh -> retry.log + retry.pid) and this month's cost.
+OCI_DIR = os.environ.get("OCI_DIR", os.path.expanduser("~/oci-tf-vm"))
 OCI_COST_TTL = 3600
 _oci_cost = {"checked_at": None, "amount": None, "currency": None, "error": None}
 
@@ -103,7 +103,7 @@ def oci_status():
         with open(os.path.join(OCI_DIR, "retry.pid")) as fh:
             pid = int(fh.read().strip())
         with open(f"/proc/{pid}/cmdline", "rb") as fh:
-            out["running"] = b"retry-nodepool" in fh.read()
+            out["running"] = b"retry" in fh.read()
     except (OSError, ValueError):
         pass
     detail = parse_retry_log(lines)
@@ -116,14 +116,14 @@ def oci_status():
         out["last_at"] = out["last_at"] or stamp.replace(" ", "T")
         if text.startswith("SUCCESS"):
             out["success"] = True
-            ok = re.search(r"SUCCESS after (\d+) attempt\(s\): (\d+) nodes", text)
+            ok = re.search(r"SUCCESS after (\d+) attempt\(s\)", text)
             out["last_result"] = out["last_result"] or (
-                f"성공 · 노드 {ok.group(2)}개 생성 완료 ({ok.group(1)}번째 시도)" if ok else "성공")
+                f"성공 · 생성 완료 ({ok.group(1)}번째 시도)" if ok else "성공")
         attempt = re.match(r"attempt (\d+): apply rc=(\d+), nodes active=(\d+)", text)
         if attempt:
             out["attempt"] = int(attempt.group(1))
             if not out["last_result"]:
-                out["last_result"] = "성공" if attempt.group(2) == "0" else "실패 (자리 없음, 재시도 중)"
+                out["last_result"] = "성공" if attempt.group(2) == "0" else f"실패 ({out.get('reason') or '원인 불명'})"
             break
     return out
 
