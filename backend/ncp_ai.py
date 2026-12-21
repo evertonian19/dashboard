@@ -35,6 +35,10 @@ def build_prompt(name, inv):
     for lb in inv["lbs"]:
         for g in lb.get("groups", []):
             lines.append(f"[LB 연결] {lb['name']} → {g['name']}({g['protocol']}:{g['port']}) → " + (", ".join(srv.get(n, n) for n in g["targets"]) or "대상 없음"))
+    lines.append("\n[계층별 서버] " + "; ".join(f"{k}: " + ", ".join(x["name"] for x in inv["servers"] if x.get("tier") == k) for k in ("dmz", "web", "app", "db", "mgt", "etc") if any(x.get("tier") == k for x in inv["servers"])))
+    for a in inv["acgs"]:
+        if a.get("exposed"):
+            lines.append(f"[ACG 전체 개방] {a['name']}: " + ", ".join(f"{e['proto']} {e['ports']}" for e in a["exposed"]))
     lines.append("[자동 점검 결과]")
     lines += [f"- ({c['level']}) {c['text']}" for c in inv["checks"]] or ["- 없음"]
     lines.append("\n위 데이터로 다음을 작성해라.\n1) 구성 요약 (3~4줄)\n2) 백업·보호 현황 평가 (스냅샷·서버 이미지 기준)\n3) 점검 의견 (위험도 높은 순 3~5개, 근거 포함)\n4) 개선 제안 (실행 가능한 것 위주 3개 이내)")

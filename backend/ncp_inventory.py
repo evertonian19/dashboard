@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 
 from backend.db import now_iso
 from backend.ncp import ncp_get
+from backend.ncp_arch import tier_of
 
 PAGE = 100
 GB = 1024 ** 3
@@ -54,7 +55,7 @@ def n_vpc(r):
 
 def n_subnet(r):
     return {"no": r["subnetNo"], "vpc": r.get("vpcNo"), "name": r.get("subnetName"), "cidr": r.get("subnet"),
-            "zone": r.get("zoneCode"), "type": _c(r.get("subnetType")), "usage": _c(r.get("usageType"))}
+            "zone": r.get("zoneCode"), "type": _c(r.get("subnetType")), "usage": _c(r.get("usageType")), "nacl": r.get("networkAclNo")}
 
 
 def n_server(r):
@@ -62,7 +63,10 @@ def n_server(r):
             "zone": r.get("zoneCode"), "cpu": r.get("cpuCount"), "mem_gb": _gb(r.get("memorySize")),
             "spec": r.get("serverSpecCode"), "image": r.get("serverImageProductCode"), "os": (r.get("platformType") or {}).get("codeName"),
             "vpc": r.get("vpcNo"), "subnet": r.get("subnetNo"), "nic_nos": r.get("networkInterfaceNoList") or [],
-            "created": _day(r.get("createDate")), "disk": _c(r.get("baseBlockStorageDiskDetailType")), "key": r.get("loginKeyName")}
+            "created": _day(r.get("createDate")), "disk": _c(r.get("baseBlockStorageDiskDetailType")), "key": r.get("loginKeyName"),
+            "uptime": (r.get("uptime") or "")[:16].replace("T", " "), "protect": bool(r.get("isProtectServerTermination")),
+            "hv": _c(r.get("hypervisorType")), "kind": _c(r.get("serverInstanceType")), "product": r.get("serverProductCode"),
+            "status_name": r.get("serverInstanceStatusName") or ""}
 
 
 def n_storage(r):
@@ -100,6 +104,15 @@ def n_lb(r):
 def n_tg(r):
     return {"no": r["targetGroupNo"], "name": r.get("targetGroupName"), "lb": r.get("loadBalancerInstanceNo") or "",
             "protocol": _c(r.get("targetGroupProtocolType")), "port": r.get("targetGroupPort"), "targets": []}
+
+
+def n_nacl(r):
+    return {"no": r["networkAclNo"], "name": r.get("networkAclName"), "vpc": r.get("vpcNo"), "default": bool(r.get("isDefault")), "rules": []}
+
+
+def n_rtable(r):
+    return {"no": r["routeTableNo"], "name": r.get("routeTableName"), "vpc": r.get("vpcNo"), "type": _c(r.get("supportedSubnetType")),
+            "default": bool(r.get("isDefault")), "routes": []}
 
 
 def n_nat(r):
@@ -143,6 +156,8 @@ SECTIONS = {
     "publicips": ("/vserver/v2/getPublicIpInstanceList", n_publicip),
     "lbs": ("/vloadbalancer/v2/getLoadBalancerInstanceList", n_lb),
     "tgroups": ("/vloadbalancer/v2/getTargetGroupList", n_tg),
+    "nacls": ("/vpc/v2/getNetworkAclList", n_nacl),
+    "rtables": ("/vpc/v2/getRouteTableList", n_rtable),
     "nats": ("/vpc/v2/getNatGatewayInstanceList", n_nat),
     "nas": ("/vnas/v2/getNasVolumeInstanceList", n_nas),
     "nics": ("/vserver/v2/getNetworkInterfaceList", n_nic),
@@ -166,14 +181,80 @@ def _fetch(account, key):
         return key, [], "응답 형식이 달라 읽지 못했어요"
 
 
-def _targets(account, tg):
-    """Server numbers behind one target group (best effort: a failure just leaves it empty)."""
+def _body(account, path, params):
+    """One detail call; None when it fails (the section just stays empty)."""
     try:
-        data = ncp_get(account, "/vloadbalancer/v2/getTargetList", {"targetGroupNo": tg["no"]})
+        data = ncp_get(account, path, params)
         body = next(iter(data.values()), {})
-        return [str(t.get("targetNo")) for t in body.get("targetList", []) if t.get("targetNo")]
+        return body if str(body.get("returnCode", "0")) in ("0", "") else None
     except (RuntimeError, KeyError, TypeError, AttributeError):
         return None
+
+
+def _rows(body, key):
+    return (body or {}).get(key, []) if body else None
+
+
+def n_rule(r, acl=False):
+    out = {"dir": "in" if _c(r.get("accessControlGroupRuleType") or r.get("networkAclRuleType")) == "INBND" else "out",
+           "proto": _c(r.get("protocolType")), "ports": r.get("portRange") or "", "cidr": r.get("ipBlock") or "",
+           "src_acg": r.get("accessControlGroupSequence") or "", "desc": r.get("accessControlGroupRuleDescription") or r.get("networkAclRuleDescription") or ""}
+    if acl:
+        out.update(prio=r.get("priority"), action=_c(r.get("ruleAction")))
+    return out
+
+
+def details(account, inv):
+    """Per-object detail calls (rules, routes, listeners, targets), 6 at a time. Failures only lower completeness."""
+    jobs = []
+    for g in inv["tgroups"]:
+        jobs.append(("tg", g, "/vloadbalancer/v2/getTargetList", {"targetGroupNo": g["no"]}))
+    for a in inv["acgs"]:
+        jobs.append(("acg", a, "/vserver/v2/getAccessControlGroupRuleList", {"accessControlGroupNo": a["no"]}))
+    for n in inv["nacls"]:
+        jobs.append(("nacl", n, "/vpc/v2/getNetworkAclRuleList", {"networkAclNo": n["no"]}))
+    for rt in inv["rtables"]:
+        jobs.append(("rt", rt, "/vpc/v2/getRouteList", {"routeTableNo": rt["no"], "vpcNo": rt["vpc"]}))
+    for lb in inv["lbs"]:
+        jobs.append(("lis", lb, "/vloadbalancer/v2/getLoadBalancerListenerList", {"loadBalancerInstanceNo": lb["no"]}))
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        bodies = list(pool.map(lambda j: _body(account, j[2], j[3]), jobs))
+    failed = {}
+    listeners = []
+    for (kind, obj, _p, _q), body in zip(jobs, bodies):
+        key = {"tg": "targetList", "acg": "accessControlGroupRuleList", "nacl": "networkAclRuleList", "rt": "routeList", "lis": "loadBalancerListenerList"}[kind]
+        rows = _rows(body, key)
+        if rows is None:
+            failed[kind] = failed.get(kind, 0) + 1
+            rows = []
+        if kind == "tg":
+            obj["targets"] = [str(t.get("targetNo")) for t in rows if t.get("targetNo")]
+        elif kind == "acg":
+            obj["rules"] = [n_rule(r) for r in rows]
+        elif kind == "nacl":
+            obj["rules"] = sorted((n_rule(r, True) for r in rows), key=lambda x: (x["dir"] != "in", x["prio"] or 0))
+        elif kind == "rt":
+            obj["routes"] = [{"dest": r.get("destinationCidrBlock"), "type": _c(r.get("targetType")), "target": r.get("targetName") or "", "default": bool(r.get("isDefault"))} for r in rows]
+        else:
+            obj["listeners"] = []
+            for r in rows:
+                obj["listeners"].append({"no": r.get("loadBalancerListenerNo"), "port": r.get("port"), "proto": _c(r.get("protocolType")),
+                                         "cert": bool(r.get("sslCertificateNo")), "tls": _c(r.get("tlsMinVersionType")), "rules": r.get("loadBalancerRuleNoList") or [], "tgs": []})
+                listeners.append((obj["listeners"][-1], r.get("loadBalancerListenerNo")))
+    # listener -> rule -> target group (the real "front port -> backend group" mapping)
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        rule_bodies = list(pool.map(lambda x: _body(account, "/vloadbalancer/v2/getLoadBalancerRuleList", {"loadBalancerListenerNo": x[1]}), listeners))
+    names = {g["no"]: g for g in inv["tgroups"]}
+    for (lis, _no), body in zip(listeners, rule_bodies):
+        for rule in _rows(body, "loadBalancerRuleList") or []:
+            for act in rule.get("loadBalancerRuleActionList", []):
+                for w in (act.get("targetGroupAction") or {}).get("targetGroupWeightList", []):
+                    g = names.get(w.get("targetGroupNo"))
+                    if g and g["name"] not in lis["tgs"]:
+                        lis["tgs"].append(g["name"])
+    for kind, label in (("tg", "tgroups"), ("acg", "acg_rules"), ("nacl", "nacl_rules"), ("rt", "routes"), ("lis", "lb_listeners")):
+        if failed.get(kind):
+            inv["errors"][label] = f"{failed[kind]}건을 읽지 못했어요"
 
 
 def collect(account):
@@ -183,12 +264,7 @@ def collect(account):
     inv = {k: rows for k, rows, _ in results}
     inv["errors"] = {k: err for k, _, err in results if err}
     inv["dbs"] = [d for k in ("db_mysql", "db_postgresql", "db_mssql", "db_mongodb", "db_cache") for d in inv.pop(k)]
-    with ThreadPoolExecutor(max_workers=6) as pool:
-        found = list(pool.map(lambda g: _targets(account, g), inv["tgroups"]))
-    for g, t in zip(inv["tgroups"], found):
-        g["targets"] = t or []
-    if inv["tgroups"] and all(t is None for t in found):
-        inv["errors"]["tgroups"] = "대상 그룹의 서버 목록을 읽지 못했어요"
+    details(account, inv)
     link(inv)
     inv["collected_at"] = now_iso()
     inv["checks"] = checks(inv)
@@ -203,7 +279,9 @@ def link(inv):
     nics = {n["no"]: n for n in inv["nics"]}
     acg = {a["no"]: a["name"] for a in inv["acgs"]}
     by_server = {}
+    sub_by = {x["no"]: x for x in inv["subnets"]}
     for s in inv["servers"]:
+        s["tier"] = tier_of(s, sub_by.get(s["subnet"]))
         mine = [nics[n] for n in s["nic_nos"] if n in nics]
         main = next((n for n in mine if n["default"]), mine[0] if mine else None)
         s["private_ip"] = main["ip"] if main else None
@@ -228,7 +306,54 @@ def link(inv):
         st["server_name"] = (by_server.get(st["server"]) or {}).get("name")
 
 
-OPTIONAL = {"tgroups", "nas", "asgs", "db_mysql", "db_postgresql", "db_mssql", "db_mongodb", "db_cache"}   # 안 쓰는 서비스면 실패해도 정상
+SENSITIVE = {22: "SSH", 3389: "RDP", 3306: "MySQL", 1433: "MSSQL", 5432: "PostgreSQL", 1521: "Oracle", 6379: "Redis", 27017: "MongoDB", 23: "Telnet", 21: "FTP", 445: "SMB"}
+
+
+def port_span(text):
+    """'22' -> (22,22), '1-8442' -> (1,8442), '' -> (0,65535)."""
+    try:
+        lo, _, hi = (text or "").partition("-")
+        return (int(lo), int(hi or lo))
+    except ValueError:
+        return (0, 65535)
+
+
+def exposure(inv):
+    """ACG inbound rules open to the whole internet (0.0.0.0/0) - the first thing an MSP reviews."""
+    users = {}
+    for s in inv["servers"]:
+        for a in s["acg"]:
+            users.setdefault(a, []).append(s["name"])
+    out = []
+    for a in inv["acgs"]:
+        a["exposed"] = []
+        for r in a.get("rules", []):
+            if r["dir"] != "in" or r["cidr"] != "0.0.0.0/0" or r["src_acg"] or r["proto"] not in ("TCP", "UDP"):
+                continue   # ICMP(ping) 등 포트가 없는 규칙은 제외
+            lo, hi = port_span(r["ports"])
+            hits = [f"{p}({n})" for p, n in SENSITIVE.items() if lo <= p <= hi]
+            wide = hi - lo >= 1000
+            if hits or wide:
+                a["exposed"].append({"proto": r["proto"], "ports": r["ports"] or "전체", "hits": hits, "wide": wide, "desc": r["desc"]})
+        if a["exposed"] and users.get(a["name"]):
+            def one(e):
+                full = port_span(e["ports"]) == (1, 65535) or e["ports"] == "전체"
+                what = "전체 포트" if full else (", ".join(e["hits"][:3]) if e["hits"] else "넓은 범위")
+                return f"{e['proto']} {e['ports']} ({what})"
+            ports = "; ".join(one(e) for e in a["exposed"][:3])
+            sens = any(e["hits"] for e in a["exposed"])
+            out.append({"level": "error" if sens else "warn",
+                        "text": f"ACG {a['name']} (서버 {len(users[a['name']])}대: {', '.join(users[a['name']][:3])}{' …' if len(users[a['name']]) > 3 else ''})가 인터넷 전체(0.0.0.0/0)에 열려 있어요 — {ports}"})
+    idle = [a["name"] for a in inv["acgs"] if not users.get(a["name"]) and not a.get("default")]
+    if idle and len(idle) < len(inv["acgs"]):
+        out.append({"level": "info", "text": f"어떤 서버에도 붙지 않은 ACG {len(idle)}개: {', '.join(idle[:4])}{' …' if len(idle) > 4 else ''}"})
+    unprot = [s["name"] for s in inv["servers"] if not s["protect"]]
+    if unprot:
+        out.append({"level": "info", "text": f"서버 삭제 방지가 꺼진 서버 {len(unprot)}대 (실수로 삭제될 수 있어요)"})
+    return out
+
+
+OPTIONAL = {"tgroups", "nacls", "rtables", "acg_rules", "nacl_rules", "routes", "lb_listeners", "nas", "asgs", "db_mysql", "db_postgresql", "db_mssql", "db_mongodb", "db_cache"}   # 안 쓰는 서비스면 실패해도 정상
 
 
 def checks(inv):
@@ -251,6 +376,7 @@ def checks(inv):
     orphans = [sn for sn in inv["snapshots"] if sn["storage"] not in known]
     if orphans:
         out.append({"level": "info", "text": f"원본 스토리지가 없는 스냅샷 {len(orphans)}개: {', '.join(o['name'] for o in orphans[:3])}{' …' if len(orphans) > 3 else ''}"})
+    out += exposure(inv)
     for k, msg in inv["errors"].items():
         out.append({"level": "info" if k in OPTIONAL else "error", "text": f"{k} 조회 불가: {msg}"})
     order = {"error": 0, "warn": 1, "info": 2}
