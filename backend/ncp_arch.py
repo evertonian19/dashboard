@@ -7,9 +7,9 @@ Every name is XML-escaped.
 from datetime import datetime, timedelta
 from xml.sax.saxutils import escape
 
-W = 1400
+W = 1120
 PAD = 28
-CARD_W, CARD_H, GAP = 196, 76, 12
+CARD_W, CARD_H, GAP = 228, 92, 12
 FONT = "Pretendard, 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif"
 MAX_CARDS = 36            # 서브넷 하나에 그리는 카드 수 (넘으면 "+N개")
 INK, MUTED, LINE = "#1f2733", "#6b7686", "#cfd5dc"
@@ -35,9 +35,9 @@ def tw(s, size):
 
 
 def pill(x, y, label, color, w=None):
-    w = w or int(tw(label, 10.5) + 16)
-    return (f'<rect x="{x}" y="{y}" width="{w}" height="18" rx="9" fill="{color}" fill-opacity="0.14" stroke="{color}" stroke-opacity="0.55"/>'
-            f'<text x="{x + w / 2}" y="{y + 12.5}" font-size="10.5" fill="{color}" font-weight="600" text-anchor="middle">{escape(label)}</text>'), w
+    w = w or int(tw(label, 11.5) + 18)
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="20" rx="10" fill="{color}" fill-opacity="0.14" stroke="{color}" stroke-opacity="0.55"/>'
+            f'<text x="{x + w / 2}" y="{y + 14}" font-size="11.5" fill="{color}" font-weight="600" text-anchor="middle">{escape(label)}</text>'), w
 
 
 def backup_state(s, limit):
@@ -52,14 +52,14 @@ def server_card(x, y, s, st_by_server, limit):
     run = s["status"] in ("RUN", "")
     parts = [rect(x, y, CARD_W, CARD_H, "#fff", LINE, 7),
              f'<rect x="{x}" y="{y}" width="5" height="{CARD_H}" rx="2.5" fill="{OK if run else "#9aa3af"}"/>',
-             text(x + 14, y + 19, s["name"], 12.5, INK, "700", n=22),
-             text(x + 14, y + 35, f"{s['spec'] or ''} · {s['cpu'] or '?'}vCPU/{int(s['mem_gb'] or 0)}GB", 10.5, MUTED, n=34),
-             text(x + 14, y + 49, (s["private_ip"] or "-") + (f"  ▸ {s['public_ip']}" if s["public_ip"] else ""), 10.5, "#3a4656", n=36)]
+             text(x + 14, y + 22, s["name"], 14.5, INK, "700", n=22),
+             text(x + 14, y + 42, f"{s['spec'] or ''} · {s['cpu'] or '?'}vCPU/{int(s['mem_gb'] or 0)}GB", 12, MUTED, n=34),
+             text(x + 14, y + 60, (s["private_ip"] or "-") + (f"  ▸ {s['public_ip']}" if s["public_ip"] else ""), 12, "#3a4656", n=36)]
     sts = st_by_server.get(s["no"], [])
     size = sum(v["size_gb"] or 0 for v in sts)
     color, label = backup_state(s, limit)
-    b1, w1 = pill(x + 12, y + 55, f"▤ {len(sts)}개 {int(size)}GB" if sts else "▤ 없음", "#5b6472")
-    b2, _ = pill(x + 12 + w1 + 6, y + 55, label, color)
+    b1, w1 = pill(x + 12, y + 67, f"▤ {len(sts)}개 {int(size)}GB" if sts else "▤ 없음", "#5b6472")
+    b2, _ = pill(x + 12 + w1 + 6, y + 67, label, color)
     parts += [b1, b2]
     if not run:
         parts.append(f'<text x="{x + CARD_W - 10}" y="{y + 19}" font-size="10" fill="#9aa3af" text-anchor="end">{escape(s["status"])}</text>')
@@ -69,7 +69,7 @@ def server_card(x, y, s, st_by_server, limit):
 def small_card(x, y, title, l1, l2, accent):
     return (rect(x, y, CARD_W, CARD_H, "#fffaf0" if accent == WARN else "#f1f8f3", accent, 7, 1.2) +
             f'<rect x="{x}" y="{y}" width="5" height="{CARD_H}" rx="2.5" fill="{accent}"/>' +
-            text(x + 14, y + 19, title, 12.5, INK, "700", n=22) + text(x + 14, y + 37, l1, 10.5, MUTED, n=36) + text(x + 14, y + 53, l2, 10.5, "#3a4656", n=36))
+            text(x + 14, y + 24, title, 14.5, INK, "700", n=22) + text(x + 14, y + 47, l1, 12, MUTED, n=36) + text(x + 14, y + 67, l2, 12, "#3a4656", n=36))
 
 
 def draw(inv, name):
@@ -103,11 +103,11 @@ def draw(inv, name):
         for sn in used:
             items = by_subnet[sn["no"]]
             shown = items[:MAX_CARDS]
-            cb = min(len(shown), 3 if len(shown) <= 9 else 6)
+            cb = min(len(shown), 2 if len(shown) <= 6 else (3 if len(shown) <= 12 else 4))
             bw = cb * CARD_W + (cb - 1) * GAP + 28
             bw = max(bw, int(tw(sn["name"] or "", 12.5)) + 40, 180)
             rows = (len(shown) + cb - 1) // cb
-            bh = 36 + rows * (CARD_H + GAP) + 2 + (22 if len(items) > MAX_CARDS else 0)
+            bh = 42 + rows * (CARD_H + GAP) + 2 + (22 if len(items) > MAX_CARDS else 0)
             if cx0 + bw > right and cx0 > left:
                 cx0, row_y, row_h = left, row_y + row_h + 12, 0
             placed.append((sn, items, shown, cb, cx0, row_y, bw, bh))
@@ -118,11 +118,11 @@ def draw(inv, name):
             pub = sn["type"] == "PUBLIC"
             accent = "#3b82c4" if pub else "#5b6472"
             b = [rect(bx, by, bw, bh, "#ffffff", accent, 8, 1, 'stroke-dasharray="5 4"'),
-                 text(bx + 14, by + 19, sn["name"], 12.5, accent, "700", n=30),
-                 text(bx + 14, by + 33, f"{sn['cidr']} · {'Public' if pub else 'Private'} · {sn['zone']}", 10.5, MUTED)]
+                 text(bx + 14, by + 20, sn["name"], 14, accent, "700", n=30),
+                 text(bx + 14, by + 33, f"{sn['cidr']} · {'Public' if pub else 'Private'} · {sn['zone']}", 11.5, MUTED)]
             for i, (kind, obj) in enumerate(shown):
                 cx = bx + 14 + (i % cb) * (CARD_W + GAP)
-                cy = by + 40 + (i // cb) * (CARD_H + GAP)
+                cy = by + 46 + (i // cb) * (CARD_H + GAP)
                 if kind == "srv":
                     b.append(server_card(cx, cy, obj, st_by_server, limit))
                 elif kind == "lb":
@@ -130,7 +130,7 @@ def draw(inv, name):
                 else:
                     b.append(small_card(cx, cy, obj["name"], "NAT Gateway", f"{obj['ip'] or ''}", OK))
             if len(items) > MAX_CARDS:
-                cy = by + 40 + ((len(shown) + cb - 1) // cb) * (CARD_H + GAP)
+                cy = by + 46 + ((len(shown) + cb - 1) // cb) * (CARD_H + GAP)
                 b.append(text(bx + 14, cy + 20, f"+ {len(items) - MAX_CARDS}개 더 있어요 (서버 탭에서 확인)", 12, MUTED))
             bands.append("".join(b))
         inner_bottom = (placed[-1][5] + max(p[7] for p in placed if p[5] == placed[-1][5])) if placed else top + 46
@@ -141,8 +141,8 @@ def draw(inv, name):
         bottom = inner_bottom + 14
         n_srv = sum(1 for sn, items, *_ in placed for k, _o in items if k == "srv")
         body.append(rect(PAD, top, W - 2 * PAD, bottom - top, "#f6f8fb", "#aab4c0", 12, 1.4) +
-                    f'<text x="{PAD + 16}" y="{top + 28}" font-size="15" font-weight="800" fill="{INK}">{t(vpc["name"], 40)}</text>' +
-                    text(PAD + 16 + tw(vpc["name"] or "", 15) + 12, top + 28, " · ".join(x for x in ("VPC", vpc["cidr"], f"서버 {n_srv}대") if x), 12, MUTED) + "".join(bands))
+                    f'<text x="{PAD + 16}" y="{top + 28}" font-size="17" font-weight="800" fill="{INK}">{t(vpc["name"], 40)}</text>' +
+                    text(PAD + 16 + tw(vpc["name"] or "", 17) + 12, top + 28, " · ".join(x for x in ("VPC", vpc["cidr"], f"서버 {n_srv}대") if x), 13, MUTED) + "".join(bands))
         y = bottom + 24
 
     # summary strip
@@ -150,12 +150,14 @@ def draw(inv, name):
     cells = [("서버", f"{len(inv['servers'])}대"), ("블록 스토리지", f"{len(inv['storages'])}개 · {tot_gb / 1024:.1f}TB"), ("스냅샷", f"{len(inv['snapshots'])}개"),
              ("서버 이미지", f"{len(inv['images'])}개"), ("로드밸런서", f"{len(inv['lbs'])}개"), ("공인 IP", f"{len(inv['publicips'])}개"),
              ("NAS", f"{len(inv['nas'])}개"), ("DB", f"{len(inv['dbs'])}개")]
-    cw = (W - 2 * PAD - GAP * (len(cells) - 1)) / len(cells)
+    per = 4
+    cw = (W - 2 * PAD - GAP * (per - 1)) / per
     strip = []
     for i, (k, v) in enumerate(cells):
-        x = PAD + i * (cw + GAP)
-        strip.append(rect(x, y, cw, 54, "#fff", LINE, 8) + text(x + 12, y + 20, k, 11, MUTED) + text(x + 12, y + 42, v, 15, INK, "800"))
-    y += 54 + 22
+        x = PAD + (i % per) * (cw + GAP)
+        yy = y + (i // per) * 64
+        strip.append(rect(x, yy, cw, 54, "#fff", LINE, 8) + text(x + 12, yy + 21, k, 12, MUTED) + text(x + 12, yy + 45, v, 16.5, INK, "800"))
+    y += 64 * ((len(cells) + per - 1) // per) + 14
     lx, items = PAD + 6, [(OK, "circle", "실행 중"), ("#9aa3af", "circle", "중지"), (OK, "pill", "백업 최근 7일 이내"), (WARN, "pill", "백업 7일 초과"), (BAD, "pill", "백업 없음"), (WARN, "box", "로드밸런서"), (OK, "box", "NAT Gateway")]
     legend = ""
     for color, shape, label in items:
@@ -166,12 +168,12 @@ def draw(inv, name):
         else:
             legend += f'<rect x="{lx}" y="{y - 7}" width="16" height="14" rx="3" fill="#fff" stroke="{color}" stroke-width="1.6"/>'; lx += 22
         legend += text(lx, y + 4, label, 11, MUTED); lx += int(tw(label, 11)) + 22
-    legend += text(W - PAD, y + 4, "백업 = 블록 스토리지 스냅샷 + 서버 이미지 기준 (공공 플랫폼에 일반 백업 API 없음)", 11, MUTED, anchor="end")
+    legend += text(W - PAD, y + 4, "백업 = 스냅샷 + 서버 이미지 기준", 11, MUTED, anchor="end")
     H = y + 28
 
     # header + internet
     head = (f'<rect width="{W}" height="{H}" fill="#ffffff"/>' +
-            f'<text x="{PAD}" y="42" font-size="22" font-weight="800" fill="{INK}">{t(name, 40)} 클라우드 아키텍처</text>' +
+            f'<text x="{PAD}" y="42" font-size="26" font-weight="800" fill="{INK}">{t(name, 40)} 클라우드 아키텍처</text>' +
             text(PAD, 64, f"NAVER Cloud Platform · 공공 · {inv['collected_at'][:16].replace('T', ' ')} 수집", 12, MUTED))
     ix = W / 2
     head += rect(ix - 80, 84, 160, 40, "#eef3f9", "#3b82c4", 20, 1.4) + text(ix, 109, "Internet", 14, "#2c5f93", "700", "middle")

@@ -263,5 +263,23 @@ button.mail-row:hover { background: color-mix(in srgb, var(--blue-soft) 55%, tra
 .cust-table th { font-size: 12px; color: var(--ink-3); font-weight: 600; }
 .cust-arch-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .cust-svg { overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-.cust-svg svg { display: block; width: 100%; height: auto; min-width: 900px; }
+.cust-svg svg { display: block; width: 100%; height: auto; min-width: 0; fill: initial; stroke: none; stroke-width: 1; color: #1f2733; }
 .cust-ai-text { white-space: pre-wrap; word-break: keep-all; margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font: inherit; font-size: 14px; line-height: 1.65; }
+.cust-h-first { margin-top: 4px; }
+.cust-h { padding-left: 10px; border-left: 4px solid var(--blue); }
+.cust-stat b { font-size: 22px; }
+.cust-stat small { font-size: 12.5px; }
+.ck-group { margin-bottom: 14px; }
+.ck-title { margin: 0 0 6px; font-size: 13.5px; }
+.ck-title span { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: var(--paper-deep); font-size: 12px; }
+.ck-title.ck-warn { color: #d98a12; } .ck-title.ck-bad { color: #e5484d; } .ck-title.ck-info { color: var(--ink-2); }
+.ck-list li { font-size: 14.5px; line-height: 1.55; }
+.ck-warn-t { color: #d98a12; font-weight: 700; }
+.bar { display: inline-block; width: 160px; height: 9px; vertical-align: middle; border-radius: 5px; background: var(--paper-deep); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--blue-glow); border-radius: 5px; }
+.ai-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.ai-card { padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.ai-card h4 { margin: 0 0 8px; font-size: 15px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.ai-card ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.6; }
+.ai-card em { font-style: normal; font-weight: 700; font-size: 11.5px; padding: 1px 7px; margin-right: 6px; border-radius: 999px; }
+.ai-hi { background: rgba(229,72,77,.2); color: #e5484d; } .ai-mid { background: rgba(245,165,36,.2); color: #d98a12; } .ai-lo { background: rgba(120,130,150,.25); color: var(--ink-2); }
