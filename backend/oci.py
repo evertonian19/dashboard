@@ -28,6 +28,8 @@ def classify_reason(text):
         return "자리 없음 (작업 시간 초과)"
     if "toomanyrequests" in low:
         return "요청 제한"
+    if "network error" in low or "i/o timeout" in low or "no such host" in low:
+        return "네트워크 오류"
     if low:
         return "기타 오류"
     return ""
