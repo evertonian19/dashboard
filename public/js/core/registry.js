@@ -20,11 +20,12 @@ const MENUS = [
   { id: 'menu6', label: 'Menu 6', icon: 'mail' },
   { id: 'menu7', label: 'Menu 7', icon: 'check' },
   { id: 'menu9', label: '암호 메모', icon: 'lock' },
+  { id: 'menu11', label: '클라우드', icon: 'cloud' },
   { id: 'menu8', label: 'iOS 앱', icon: 'phone', wide: true },
 ];
 MENUS.forEach((m) => { m.base = m.label; });
 const menuName = (id) => MENUS.find((m) => m.id === id)?.label || '';
 const KIND_MENU = { diagram: 'menu2', document: 'menu4' };
-const KIND_LABEL = { diagram: '다이어그램', document: '문서', post: '게시글', comment: '댓글', mail: '메일 계정' };
+const KIND_LABEL = { diagram: '다이어그램', document: '문서', post: '게시글', comment: '댓글', mail: '메일 계정', ncp: '클라우드 계정' };
 
 export { KIND_LABEL, KIND_MENU, MENUS, menuName };

@@ -1,6 +1,7 @@
 // 메뉴에 화면 연결
 import { MENUS } from '../core/registry.js';
 import { mountBoard, renderBoard } from '../views/board.js';
+import { mountCloud, renderCloud } from '../views/cloud.js';
 import { mountDiagrams, renderDiagrams } from '../views/diagrams.js';
 import { mountDocuments, renderDocuments } from '../views/documents.js';
 import { mountHistory, renderHistory } from '../views/history.js';
@@ -23,5 +24,6 @@ const VIEWS = {
   menu8: { render: renderIos, mount: mountIos },
   menu9: { render: renderVault, mount: mountVault },
   menu10: { render: renderHistory, mount: mountHistory },
+  menu11: { render: renderCloud, mount: mountCloud },
 };
 MENUS.forEach((m) => Object.assign(m, VIEWS[m.id]));

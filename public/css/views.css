@@ -229,3 +229,15 @@ button.mail-row:hover { background: color-mix(in srgb, var(--blue-soft) 55%, tra
 .edit-grid td { min-width: 70px; max-width: 420px; padding: 3px 8px; border: 1px solid #d9dee4; white-space: pre; background: #fff; }
 .edit-grid td:focus { outline: 2px solid var(--blue); outline-offset: -2px; }
 .edit-note { margin: 0; padding: 8px 18px; font-size: 12.5px; color: var(--muted, #667); border-top: 1px solid var(--line); }
+
+/* 클라우드 (NCP 고객사 계정) */
+.ncp-list { display: flex; flex-direction: column; gap: 8px; }
+.ncp-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 6px; background: var(--surface); }
+.ncp-main { flex: 1; min-width: 0; }
+.ncp-name { margin: 0; font-weight: 700; }
+.ncp-sub { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ncp-btns { display: flex; align-items: center; gap: 6px; flex: none; }
+.ncp-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 8px; align-items: center; }
+.ncp-actions { display: flex; gap: 6px; }
+.ncp-note { margin: 10px 0 0; font-size: 12.5px; color: var(--ink-2); }
+@media (max-width: 900px) { .ncp-fields { grid-template-columns: minmax(0, 1fr); } .ncp-row { flex-wrap: wrap; } }
