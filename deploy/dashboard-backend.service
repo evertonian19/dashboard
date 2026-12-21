@@ -1,0 +1,15 @@
+# systemd --user unit on the machine that owns the data (WSL). Settings live in ~/.config/dashboard-backend.env
+[Unit]
+Description=Dashboard backend (private data)
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/dashboard
+EnvironmentFile=%h/.config/dashboard-backend.env
+Environment=PATH=%h/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 server.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

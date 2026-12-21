@@ -1,0 +1,22 @@
+everton.cloud {
+	encode zstd gzip
+	request_body {
+		max_size 210MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "geolocation=(), camera=(), microphone=()"
+		# 'sha256-...' is the inline theme script in public/index.html (recompute if that script changes)
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-FJ680JnQby4M6F7JxHzd5SQSIGga00GMTZPoyuBnQdw='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' blob:; object-src 'self'; frame-src 'self' https://viewer.diagrams.net; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+		-Server
+	}
+	reverse_proxy 127.0.0.1:8080 {
+		header_up X-Forwarded-For {remote_host}
+	}
+	log {
+		output stderr
+	}
+}
