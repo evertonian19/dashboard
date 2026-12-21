@@ -8,12 +8,15 @@ dnf -y -q install https://github.com/cloudflare/cloudflared/releases/latest/down
 cloudflared tunnel create "$NAME"
 ID=$(cloudflared tunnel list | awk -v n="$NAME" '$2==n{print $1}')
 cloudflared tunnel route dns "$NAME" "$DOMAIN"
+cloudflared tunnel route dns "$NAME" "www.$DOMAIN"
 mkdir -p /etc/cloudflared && cp "/root/.cloudflared/$ID.json" /etc/cloudflared/ && chmod 600 "/etc/cloudflared/$ID.json"
 cat > /etc/cloudflared/config.yml <<C
 tunnel: $ID
 credentials-file: /etc/cloudflared/$ID.json
 ingress:
   - hostname: $DOMAIN
+    service: http://127.0.0.1:8080
+  - hostname: www.$DOMAIN
     service: http://127.0.0.1:8080
   - service: http_status:404
 C
