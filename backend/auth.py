@@ -1,4 +1,4 @@
-"""Login: one account, salted PBKDF2 hash, random session cookies."""
+"""Login: an owner account plus optional extra accounts, salted PBKDF2 hashes, random session cookies."""
 import hashlib
 import hmac
 import json
@@ -40,29 +40,59 @@ def _hash_password(password, salt):
     return hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 300_000).hex()
 
 
-def set_login(username, password):
+def _read_auth():
+    try:
+        with open(AUTH_FILE) as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return {}
+
+
+def _write_auth(data):
     os.makedirs(DATA, exist_ok=True)
-    salt = secrets.token_bytes(16)
     tmp = AUTH_FILE + ".tmp"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as fh:
-        json.dump({"username": username, "salt": salt.hex(), "hash": _hash_password(password, salt)}, fh)
+        json.dump(data, fh)
     os.replace(tmp, AUTH_FILE)
     init()
     with db() as conn:
-        conn.execute("DELETE FROM sessions")   # changing the login signs everyone out
+        conn.execute("DELETE FROM sessions")   # changing logins signs everyone out
+
+
+def _entry(username, password):
+    salt = secrets.token_bytes(16)
+    return {"username": username, "salt": salt.hex(), "hash": _hash_password(password, salt)}
+
+
+def set_login(username, password):
+    """Replace the owner login (extra accounts are kept)."""
+    data = _read_auth()
+    _write_auth({**_entry(username, password), "extra": data.get("extra", [])})
+
+
+def add_user(username, password):
+    """Add (or update the password of) an extra account that signs in like the owner."""
+    data = _read_auth()
+    if not data.get("username"):
+        raise RuntimeError("먼저 기본 로그인을 설정해 주세요")
+    if username == data["username"]:
+        raise RuntimeError("기본 계정과 이름이 같아요")
+    data["extra"] = [u for u in data.get("extra", []) if u["username"] != username] + [_entry(username, password)]
+    _write_auth(data)
+
+
+def _matches(entry, username, password):
+    try:
+        ok_pass = hmac.compare_digest(_hash_password(password, bytes.fromhex(entry["salt"])), entry["hash"])
+        return hmac.compare_digest(username.encode(), entry["username"].encode()) and ok_pass
+    except (KeyError, ValueError):
+        return False
 
 
 def check_login(username, password):
-    try:
-        with open(AUTH_FILE) as fh:
-            auth = json.load(fh)
-        salt, expected, name = bytes.fromhex(auth["salt"]), auth["hash"], auth["username"]
-    except (OSError, ValueError, KeyError):
-        return False
-    ok_pass = hmac.compare_digest(_hash_password(password, salt), expected)
-    ok_user = hmac.compare_digest(username.encode(), name.encode())
-    return ok_pass and ok_user
+    data = _read_auth()
+    return any(_matches(e, username, password) for e in [data, *data.get("extra", [])])
 
 
 def _token_hash(token):
