@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
 from backend.api.board import BoardMixin
+from backend.api.customers import CustomersMixin
 from backend.api.files import FilesMixin
 from backend.api.history import HistoryMixin
 from backend.api.mail import MailMixin
@@ -36,7 +37,7 @@ from backend.usage import claude_usage
 # ---------------------------------------------------------------------------
 # HTTP
 # ---------------------------------------------------------------------------
-class Handler(BoardMixin, FilesMixin, HistoryMixin, TodosMixin, VaultMixin, MailMixin, NcpMixin, SettingsMixin, WeatherMixin, SummaryMixin, BaseHTTPRequestHandler):
+class Handler(BoardMixin, FilesMixin, HistoryMixin, TodosMixin, VaultMixin, MailMixin, NcpMixin, CustomersMixin, SettingsMixin, WeatherMixin, SummaryMixin, BaseHTTPRequestHandler):
     server_version = "Dashboard"
     protocol_version = "HTTP/1.1"
 
@@ -94,7 +95,7 @@ class Handler(BoardMixin, FilesMixin, HistoryMixin, TodosMixin, VaultMixin, Mail
             simple = {
                 "/api/config": self.config, "/api/summary": self.summary,
                 "/api/categories": self.list_categories, "/api/posts": self.list_posts,
-                "/api/ncp/accounts": self.list_ncp_accounts, "/api/todos": self.list_todos, "/api/memos": self.list_memos, "/api/ddays": self.list_ddays,
+                "/api/ncp/accounts": self.list_ncp_accounts, "/api/customers": self.list_customers, "/api/todos": self.list_todos, "/api/memos": self.list_memos, "/api/ddays": self.list_ddays,
                 "/api/history": lambda: self.list_history(q),
                 "/api/links": self.list_links, "/api/vault": self.list_vault, "/api/trash": self.list_trash,
                 "/api/logins": self.list_logins, "/api/weather": self.get_weather,
@@ -119,6 +120,9 @@ class Handler(BoardMixin, FilesMixin, HistoryMixin, TodosMixin, VaultMixin, Mail
             }
             if path in simple:
                 return simple[path]()
+            m = re.fullmatch(r"/api/customers/([0-9a-f]{12})", path)
+            if m:
+                return self.get_customer(m.group(1))
             m = re.fullmatch(r"/api/posts/([0-9a-f]{12})", path)
             if m:
                 return self.get_post(m.group(1))
@@ -189,7 +193,7 @@ class Handler(BoardMixin, FilesMixin, HistoryMixin, TodosMixin, VaultMixin, Mail
             ("/api/mail/accounts", self.add_mail_account), ("/api/mail/refresh", self.refresh_mail),
             ("/api/todos", self.create_todo), ("/api/todos/ID", self.update_todo),
             ("/api/dday-categories", self.create_dday_category), ("/api/dday-categories/ID", self.rename_dday_category),
-            ("/api/ncp/accounts", self.add_ncp_account), ("/api/ncp/accounts/ID", self.update_ncp_account), ("/api/ncp/accounts/ID/test", self.test_ncp_account),
+            ("/api/customers/ID/collect", self.collect_customer), ("/api/ncp/accounts", self.add_ncp_account), ("/api/ncp/accounts/ID", self.update_ncp_account), ("/api/ncp/accounts/ID/test", self.test_ncp_account),
             ("/api/ddays", self.create_dday), ("/api/ddays/ID", self.update_dday),
             ("/api/history", self.create_history),
             ("/api/memos", self.create_memo), ("/api/memos/ID", self.update_memo),

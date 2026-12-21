@@ -87,9 +87,9 @@ def _http_reason(exc):
 
 
 def test_account(account):
-    """Cheapest read call: how many servers the account has."""
-    data = ncp_get(account, "/vserver/v2/getServerInstanceList", {"pageNo": 1, "pageSize": 1})
-    body = data.get("getServerInstanceListResponse") or {}
-    if "totalRows" not in body:
-        raise RuntimeError("예상하지 못한 응답이에요 (플랫폼·권한 확인)")
-    return int(body["totalRows"])
+    """Cheapest read call that also counts the account's servers (totalRows is only this page's rows)."""
+    from backend.ncp_inventory import list_all
+    try:
+        return len(list_all(account, "/vserver/v2/getServerInstanceList"))
+    except (KeyError, TypeError):
+        raise RuntimeError("예상하지 못한 응답이에요 (플랫폼·권한 확인)") from None

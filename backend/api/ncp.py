@@ -74,6 +74,7 @@ class NcpMixin:
             return self.fail(404, "이미 삭제됐거나 없는 계정이에요")
         save_accounts([a for a in accounts if a["id"] != account_id])
         with db() as conn:
+            conn.execute("DELETE FROM ncp_inventory WHERE account_id = ?", (account_id,))
             record(conn, "삭제", "ncp", gone[0]["name"])
         self.send_json({"ok": True})
 

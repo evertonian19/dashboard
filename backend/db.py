@@ -61,6 +61,10 @@ def init_schema():
             CREATE TABLE IF NOT EXISTS dday_categories (
                 id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, created_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS ncp_inventory (
+                account_id TEXT PRIMARY KEY, collected_at TEXT NOT NULL, data TEXT NOT NULL,
+                summary TEXT, summary_at TEXT
+            );
             CREATE TABLE IF NOT EXISTS memos (
                 id TEXT PRIMARY KEY, body TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
             );
