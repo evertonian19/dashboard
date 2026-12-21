@@ -246,10 +246,11 @@ class Handler(EdgeMixin, BoardMixin, FilesMixin, HistoryMixin, TodosMixin, Vault
         return row["expires"] if row and row["expires"] > datetime.now().timestamp() else None
 
     def client_ip(self):
-        """The caller's address; behind the local reverse proxy that is the first X-Forwarded-For entry."""
+        """The caller's address. From the local tunnel/proxy, Cloudflare's CF-Connecting-IP (which it always
+        overwrites, so a visitor cannot fake it) or else the first X-Forwarded-For entry."""
         peer = self.client_address[0]
         if peer in ("127.0.0.1", "::1"):
-            return self.headers.get("X-Forwarded-For", peer).split(",")[0].strip() or peer
+            return (self.headers.get("CF-Connecting-IP") or self.headers.get("X-Forwarded-For", peer).split(",")[0]).strip() or peer
         return peer
 
     def redirect(self, location):

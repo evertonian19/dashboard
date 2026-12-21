@@ -35,10 +35,8 @@ rsync -a --delete -e "ssh -i $KEY -o BatchMode=yes" \
   --exclude data --exclude tests --exclude backup-fm2 --exclude .git --exclude __pycache__ --exclude '*.log' --exclude scripts --exclude deploy \
   ./ "root@$VM:/opt/dashboard/"
 scp -q -i "$KEY" deploy/dashboard-edge.service "root@$VM:/etc/systemd/system/dashboard-edge.service"
-scp -q -i "$KEY" deploy/Caddyfile "root@$VM:/etc/caddy/Caddyfile"
 $SSH "umask 077; printf 'HOST=127.0.0.1\nPORT=8080\nDASHBOARD_DATA=/var/lib/dashboard\nEDGE_UPSTREAM=http://$WSL_IP:8080\nEDGE_TOKEN=$TOKEN\nTOTP_ISSUER=$DOMAIN\n' > /etc/dashboard-edge.env; chown root:dashboard /etc/dashboard-edge.env; chmod 640 /etc/dashboard-edge.env
 chown -R root:root /opt/dashboard; chown -R dashboard:dashboard /var/lib/dashboard
-caddy validate --config /etc/caddy/Caddyfile >/dev/null 2>&1 && echo caddy-config-ok
-systemctl daemon-reload; systemctl enable dashboard-edge >/dev/null 2>&1; systemctl restart dashboard-edge; systemctl reload caddy || systemctl restart caddy
-sleep 2; systemctl is-active dashboard-edge caddy"
+systemctl daemon-reload; systemctl enable dashboard-edge >/dev/null 2>&1; systemctl restart dashboard-edge
+sleep 2; systemctl is-active dashboard-edge"
 echo "edge -> $WSL_IP:8080 ; domain $DOMAIN"

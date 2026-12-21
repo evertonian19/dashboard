@@ -1,16 +1,41 @@
 """Two-machine setup. The edge (public site) keeps no private data: it serves the pages, handles login
 (+ TOTP) and the public-data APIs itself, and forwards every other /api/ call to the backend over Tailscale.
 The backend trusts a forwarded call only from EDGE_ALLOW and only with EDGE_TOKEN."""
+import base64
+import hashlib
 import hmac
 import http.client
+import os
+import re
 from urllib.parse import urlparse
 
-from backend.config import EDGE_ALLOW, EDGE_TOKEN, EDGE_UPSTREAM, MAX_UPLOAD
+from backend.config import EDGE_ALLOW, EDGE_TOKEN, EDGE_UPSTREAM, MAX_UPLOAD, PUBLIC
 
 # API calls the edge answers itself (public data, no secrets). Everything else under /api/ goes to the backend.
 LOCAL_API = ("/api/session", "/api/login", "/api/logout", "/api/markets", "/api/rates", "/api/everton", "/api/ios/")
 REQUEST_HEADERS = ("content-type", "x-requested-with", "range", "accept", "if-none-match")
 SKIP_RESPONSE = {"connection", "keep-alive", "transfer-encoding", "set-cookie", "server", "date", "upgrade"}
+
+
+def _security_headers():
+    """Headers for the public site. The CSP allows only our own files plus the font CDN and the diagrams viewer;
+    the one inline script in index.html is allowed by its hash, computed here so it never goes stale."""
+    try:
+        with open(os.path.join(PUBLIC, "index.html"), encoding="utf-8") as fh:
+            inline = re.findall(r"<script>(.*?)</script>", fh.read(), re.S)
+    except OSError:
+        inline = []
+    hashes = " ".join("'sha256-%s'" % base64.b64encode(hashlib.sha256(code.encode()).digest()).decode() for code in inline)
+    csp = ("default-src 'self'; script-src 'self' %s; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+           "font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' blob:; "
+           "object-src 'self'; frame-src 'self' https://viewer.diagrams.net; connect-src 'self'; base-uri 'self'; "
+           "form-action 'self'; frame-ancestors 'self'" % hashes)
+    return [("Strict-Transport-Security", "max-age=31536000; includeSubDomains"), ("Content-Security-Policy", csp),
+            ("X-Frame-Options", "SAMEORIGIN"), ("Referrer-Policy", "strict-origin-when-cross-origin"),
+            ("Permissions-Policy", "geolocation=(), camera=(), microphone=()"), ("X-Content-Type-Options", "nosniff")]
+
+
+SECURITY_HEADERS = _security_headers() if EDGE_UPSTREAM else []
 
 
 def is_edge():
@@ -34,6 +59,11 @@ class _Body:
 
 
 class EdgeMixin:
+    def end_headers(self):
+        for key, value in SECURITY_HEADERS:
+            self.send_header(key, value)
+        super().end_headers()
+
     def edge_trusted(self):
         """Backend side: is this a call forwarded by our own edge?"""
         token = self.headers.get("X-Edge-Token", "")
