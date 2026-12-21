@@ -6,7 +6,6 @@ import { mountCustomers, renderCustomers } from '../views/customers.js';
 import { mountDiagrams, renderDiagrams } from '../views/diagrams.js';
 import { mountDocuments, renderDocuments } from '../views/documents.js';
 import { mountHistory, renderHistory } from '../views/history.js';
-import { mountIos, renderIos } from '../views/ios.js';
 import { mountHome, renderHome } from '../views/home.js';
 import { mountMail, renderMail } from '../views/mail.js';
 import { mountSettings, renderSettings } from '../views/settings.js';
@@ -22,7 +21,6 @@ const VIEWS = {
   menu5: { render: renderSettings, mount: mountSettings },
   menu6: { render: renderMail, mount: mountMail },
   menu7: { render: renderTodos, mount: mountTodos },
-  menu8: { render: renderIos, mount: mountIos },
   menu9: { render: renderVault, mount: mountVault },
   menu10: { render: renderHistory, mount: mountHistory },
   menu11: { render: renderCloud, mount: mountCloud },

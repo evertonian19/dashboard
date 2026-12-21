@@ -12,8 +12,8 @@ backend/         server modules
   auth.py db.py config.py bootstrap.py sanitize.py ...
 public/          served files (everything except login.* requires login)
   js/            main.js, core/ (api, state, registry), views/ (one per menu), shell/ (menus, layout, theme, search, markets, rail)
-  css/           base -> layout -> components -> views -> fm-theme -> responsive -> fm-layout -> favorites -> board -> brand -> markets -> rail -> ios
-tests/           smoke_api.py, test_ios_app.py
+  css/           base -> layout -> components -> views -> fm-theme -> responsive -> fm-layout -> favorites -> board -> brand -> markets -> rail
+tests/           smoke_api.py, test_totp.py
 ```
 
 ## Run
@@ -45,15 +45,9 @@ python3 server.py &
 python3 tests/smoke_api.py http://127.0.0.1:8102 tester pw-12345-test > out.txt
 ```
 
-iOS mockup: `python3 -m unittest tests.test_ios_app`
-
 ## Data
 
 Account hash, mail app passwords, the database and uploads live in `data/` and are git-ignored. Never commit it.
-
-## iOS app menu
-
-Development status of `~/ios_everton` (commits, module size, feature checklist) plus a phone mockup using the app's sample data and rules, ported to Python in `backend/ios_app.py`. SwiftUI rendering and compilation are not verified.
 
 ## Logo
 
