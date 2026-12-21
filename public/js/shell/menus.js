@@ -2,6 +2,7 @@
 import { MENUS } from '../core/registry.js';
 import { mountBoard, renderBoard } from '../views/board.js';
 import { mountCloud, renderCloud } from '../views/cloud.js';
+import { mountCustomers, renderCustomers } from '../views/customers.js';
 import { mountDiagrams, renderDiagrams } from '../views/diagrams.js';
 import { mountDocuments, renderDocuments } from '../views/documents.js';
 import { mountHistory, renderHistory } from '../views/history.js';
@@ -25,5 +26,6 @@ const VIEWS = {
   menu9: { render: renderVault, mount: mountVault },
   menu10: { render: renderHistory, mount: mountHistory },
   menu11: { render: renderCloud, mount: mountCloud },
+  menu12: { render: renderCustomers, mount: mountCustomers },
 };
 MENUS.forEach((m) => Object.assign(m, VIEWS[m.id]));

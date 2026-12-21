@@ -20,6 +20,7 @@ const MENUS = [
   { id: 'menu6', label: 'Menu 6', icon: 'mail' },
   { id: 'menu7', label: 'Menu 7', icon: 'check' },
   { id: 'menu9', label: '암호 메모', icon: 'lock' },
+  { id: 'menu12', label: '고객사', icon: 'building' },
   { id: 'menu11', label: '클라우드', icon: 'cloud' },
   { id: 'menu8', label: 'iOS 앱', icon: 'phone', wide: true },
 ];
