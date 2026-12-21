@@ -37,7 +37,7 @@
       <input class="field" id="loginPw" name="password" type="password" autocomplete="current-password" required>
       <div id="codeRow" hidden>
         <label class="login-label" for="loginCode">인증 코드</label>
-        <input class="field" id="loginCode" name="code" type="text" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" autocomplete="one-time-code" placeholder="인증 앱의 6자리 숫자">
+        <input class="field" id="loginCode" name="code" type="text" maxlength="16" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" placeholder="인증 앱의 6자리 (또는 복구 코드)">
       </div>
       <p class="login-error" id="loginError" role="alert" hidden></p>
       <button class="btn btn-blue" type="submit" id="loginBtn">로그인</button>

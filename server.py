@@ -19,7 +19,7 @@ from http.server import ThreadingHTTPServer
 
 from backend.api.handler import Handler
 from backend import totp
-from backend.auth import add_user, set_login, set_totp
+from backend.auth import add_user, new_recovery_codes, set_login, set_totp
 from backend.bootstrap import init
 from backend.config import BIND_EXTRA, DATA, EDGE_ALLOW, EDGE_TOKEN, EDGE_UPSTREAM, HOST, PORT, TOTP_ISSUER
 from backend.jobs import housekeeping
@@ -44,6 +44,16 @@ if __name__ == "__main__":
             sys.exit("비밀번호가 비어 있거나 서로 달라요.")
         add_user(sys.argv[2].strip(), pw)
         sys.exit(f"계정 {sys.argv[2].strip()} 을(를) 추가했어요. 모든 로그인은 해제됩니다.")
+    if sys.argv[1:2] == ["recovery-codes"]:
+        if len(sys.argv) != 3 or not sys.argv[2].strip():
+            sys.exit("usage: python3 server.py recovery-codes USERNAME")
+        try:
+            codes = new_recovery_codes(sys.argv[2].strip())
+        except RuntimeError as exc:
+            sys.exit(str(exc))
+        print("새 복구 코드예요. 인증 앱을 잃어버렸을 때 로그인 화면의 '인증 코드' 칸에 입력하면 한 번씩 쓸 수 있어요. 이전 코드는 모두 무효예요.")
+        print("\n".join("  " + c for c in codes))
+        sys.exit("안전한 곳(비밀번호 관리자 등)에 보관하고 이 화면은 지우세요.")
     if sys.argv[1:2] in (["set-totp"], ["clear-totp"]):
         if len(sys.argv) != 3 or not sys.argv[2].strip():
             sys.exit(f"usage: python3 server.py {sys.argv[1]} USERNAME")
@@ -59,7 +69,9 @@ if __name__ == "__main__":
         print(f"{name} 의 2단계 인증을 켰어요. 인증 앱(Google Authenticator 등)에 아래 키를 직접 입력하거나 주소를 QR로 만들어 등록하세요.")
         print(f"  키    : {secret}")
         print(f"  주소  : {totp.uri(secret, name, TOTP_ISSUER)}")
-        sys.exit("모든 로그인은 해제됩니다.")
+        print("복구 코드(인증 앱을 잃어버렸을 때 한 번씩 사용):")
+        print("\n".join("  " + c for c in new_recovery_codes(name)))
+        sys.exit("복구 코드는 안전한 곳에 보관하고 이 화면은 지우세요. 모든 로그인은 해제됩니다.")
     if EDGE_TOKEN and not EDGE_UPSTREAM and not EDGE_ALLOW:
         sys.exit("EDGE_TOKEN 을 쓰려면 EDGE_ALLOW(엣지의 Tailscale IP)도 정해야 해요.")
     if EDGE_UPSTREAM and not EDGE_TOKEN:

@@ -22,7 +22,7 @@ from backend.api.todos import TodosMixin
 from backend.api.vault import VaultMixin
 from backend.api.weather import WeatherMixin
 from backend import totp
-from backend.auth import LOGIN_LOCK_SECONDS, LOGIN_MAX_FAILURES, SESSION_TTL, _login_failures, _login_lock, _token_hash, check_login, is_public, totp_secret
+from backend.auth import SESSION_TTL, _token_hash, check_login, clear_login_failures, is_public, login_locked, record_login_failure, totp_secret, use_recovery_code
 from backend.config import PUBLIC
 from backend.db import db, now_iso, one_line
 from backend.mail import mail_overview
@@ -245,10 +245,8 @@ class Handler(EdgeMixin, BoardMixin, FilesMixin, HistoryMixin, TodosMixin, Vault
         if data is None:
             return
         now = datetime.now().timestamp()
-        with _login_lock:
-            _login_failures[:] = [t for t in _login_failures if now - t < LOGIN_LOCK_SECONDS]
-            locked = len(_login_failures) >= LOGIN_MAX_FAILURES
-        if locked:
+        ip = self.client_ip()
+        if login_locked(ip, now):
             return self.fail(429, "로그인 시도가 너무 많아요. 5분 뒤에 다시 시도해 주세요.")
         username = str(data.get("username", ""))
         ok = check_login(username, str(data.get("password", "")))
@@ -257,15 +255,16 @@ class Handler(EdgeMixin, BoardMixin, FilesMixin, HistoryMixin, TodosMixin, Vault
             code = str(data.get("code", "")).strip()
             if not code:   # right password, second step still to come: not a failure
                 return self.send_json({"error": "인증 앱의 6자리 코드를 입력해 주세요", "need_code": True}, 401)
-            ok = totp.verify(username, secret, code)
+            digits = "".join(code.split())
+            ok = totp.verify(username, secret, digits) if len(digits) == 6 and digits.isdigit() else use_recovery_code(username, code)
         with db() as conn:
             conn.execute("INSERT INTO logins (at, ip, username, ok) VALUES (?, ?, ?, ?)",
-                         (now_iso(), self.client_ip(), one_line(username, 64), int(ok)))
+                         (now_iso(), ip, one_line(username, 64), int(ok)))
             conn.execute("DELETE FROM logins WHERE id <= (SELECT MAX(id) FROM logins) - 500")
         if not ok:
-            with _login_lock:
-                _login_failures.append(now)
+            record_login_failure(ip, now)
             return self.fail(401, "아이디, 비밀번호 또는 인증 코드가 맞지 않아요" if secret else "아이디 또는 비밀번호가 맞지 않아요")
+        clear_login_failures(ip)
         token = secrets.token_urlsafe(32)
         expires = now + SESSION_TTL
         with db() as conn:

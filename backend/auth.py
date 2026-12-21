@@ -23,8 +23,35 @@ AUTH_FILE = os.path.join(DATA, "auth.json")
 SESSION_TTL = 6 * 3600
 PUBLIC_PATHS = {"/login.html", "/js/login.js", "/assets/lion/icon.png", "/assets/lion/lion-white.svg"}   # plus every stylesheet under /css/ (see is_public)
 LOGIN_MAX_FAILURES, LOGIN_LOCK_SECONDS = 5, 300
-_login_failures = []
+RECOVERY_COUNT = 8
+RECOVERY_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"   # no look-alikes (i l o 0 1)
+_login_failures = {}   # caller address -> times of recent failed logins; each address is locked on its own
 _login_lock = threading.Lock()
+
+
+def login_locked(ip, now):
+    """True while this address has failed LOGIN_MAX_FAILURES times within LOGIN_LOCK_SECONDS.
+    Per address, so a stranger guessing passwords cannot lock the owner out."""
+    with _login_lock:
+        recent = [t for t in _login_failures.get(ip, []) if now - t < LOGIN_LOCK_SECONDS]
+        if recent:
+            _login_failures[ip] = recent
+        else:
+            _login_failures.pop(ip, None)
+        return len(recent) >= LOGIN_MAX_FAILURES
+
+
+def record_login_failure(ip, now):
+    with _login_lock:
+        _login_failures.setdefault(ip, []).append(now)
+        if len(_login_failures) > 5000:   # keep memory bounded under a flood from many addresses
+            for key in [k for k, v in _login_failures.items() if now - v[-1] >= LOGIN_LOCK_SECONDS]:
+                del _login_failures[key]
+
+
+def clear_login_failures(ip):
+    with _login_lock:
+        _login_failures.pop(ip, None)
 
 
 def is_public(path):
@@ -48,16 +75,17 @@ def _read_auth():
         return {}
 
 
-def _write_auth(data):
+def _write_auth(data, keep_sessions=False):
     os.makedirs(DATA, exist_ok=True)
     tmp = AUTH_FILE + ".tmp"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as fh:
         json.dump(data, fh)
     os.replace(tmp, AUTH_FILE)
-    init()
-    with db() as conn:
-        conn.execute("DELETE FROM sessions")   # changing logins signs everyone out
+    if not keep_sessions:
+        init()
+        with db() as conn:
+            conn.execute("DELETE FROM sessions")   # changing logins signs everyone out
 
 
 def _entry(username, password):
@@ -71,6 +99,8 @@ def set_login(username, password):
     new = {**_entry(username, password), "extra": data.get("extra", [])}
     if data.get("totp") and data.get("username") == username:
         new["totp"] = data["totp"]
+        if data.get("recovery"):
+            new["recovery"] = data["recovery"]
     _write_auth(new)
 
 
@@ -105,7 +135,44 @@ def set_totp(username, secret):
         entry["totp"] = secret
     else:
         entry.pop("totp", None)
+        entry.pop("recovery", None)
     _write_auth(data)
+
+
+_recovery_lock = threading.Lock()
+
+
+def _recovery_hash(code):
+    return hashlib.sha256("".join(ch for ch in code.lower() if ch.isalnum()).encode()).hexdigest()
+
+
+def new_recovery_codes(username):
+    """Replace this account's one-time recovery codes (for a lost authenticator). Returns the plain codes once;
+    only their hashes are stored."""
+    with _recovery_lock:
+        data = _read_auth()
+        entry = _account(data, username)
+        if not entry:
+            raise RuntimeError("없는 계정이에요")
+        codes = ["".join(secrets.choice(RECOVERY_ALPHABET) for _ in range(10)) for _ in range(RECOVERY_COUNT)]
+        entry["recovery"] = [_recovery_hash(c) for c in codes]
+        _write_auth(data, keep_sessions=True)
+    return ["%s-%s" % (c[:5], c[5:]) for c in codes]
+
+
+def use_recovery_code(username, code):
+    """True once for each unused recovery code; the code is then gone."""
+    with _recovery_lock:
+        data = _read_auth()
+        entry = _account(data, username)
+        digest = _recovery_hash(code)
+        hashes = (entry or {}).get("recovery", [])
+        match = next((h for h in hashes if hmac.compare_digest(h, digest)), None)
+        if not match:
+            return False
+        entry["recovery"] = [h for h in hashes if h != match]
+        _write_auth(data, keep_sessions=True)
+        return True
 
 
 def _matches(entry, username, password):
