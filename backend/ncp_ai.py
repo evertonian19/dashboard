@@ -31,6 +31,10 @@ def build_prompt(name, inv):
     if len(inv["servers"]) > MAX_SERVERS:
         lines.append(f"... 외 {len(inv['servers']) - MAX_SERVERS}대")
     lines.append("\n[로드밸런서] " + "; ".join(f"{lb['name']}({lb['type']}, {lb['network']}, {','.join(lb['ips'])})" for lb in inv["lbs"]))
+    srv = {x["no"]: x["name"] for x in inv["servers"]}
+    for lb in inv["lbs"]:
+        for g in lb.get("groups", []):
+            lines.append(f"[LB 연결] {lb['name']} → {g['name']}({g['protocol']}:{g['port']}) → " + (", ".join(srv.get(n, n) for n in g["targets"]) or "대상 없음"))
     lines.append("[자동 점검 결과]")
     lines += [f"- ({c['level']}) {c['text']}" for c in inv["checks"]] or ["- 없음"]
     lines.append("\n위 데이터로 다음을 작성해라.\n1) 구성 요약 (3~4줄)\n2) 백업·보호 현황 평가 (스냅샷·서버 이미지 기준)\n3) 점검 의견 (위험도 높은 순 3~5개, 근거 포함)\n4) 개선 제안 (실행 가능한 것 위주 3개 이내)")

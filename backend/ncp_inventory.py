@@ -97,6 +97,11 @@ def n_lb(r):
             "desc": r.get("loadBalancerDescription") or ""}
 
 
+def n_tg(r):
+    return {"no": r["targetGroupNo"], "name": r.get("targetGroupName"), "lb": r.get("loadBalancerInstanceNo") or "",
+            "protocol": _c(r.get("targetGroupProtocolType")), "port": r.get("targetGroupPort"), "targets": []}
+
+
 def n_nat(r):
     return {"no": r["natGatewayInstanceNo"], "name": r.get("natGatewayName"), "vpc": r.get("vpcNo"), "subnet": r.get("subnetNo"),
             "ip": r.get("publicIp"), "private_ip": r.get("privateIp"), "status": r.get("natGatewayInstanceStatusName")}
@@ -137,6 +142,7 @@ SECTIONS = {
     "images": ("/vserver/v2/getMemberServerImageInstanceList", n_image),
     "publicips": ("/vserver/v2/getPublicIpInstanceList", n_publicip),
     "lbs": ("/vloadbalancer/v2/getLoadBalancerInstanceList", n_lb),
+    "tgroups": ("/vloadbalancer/v2/getTargetGroupList", n_tg),
     "nats": ("/vpc/v2/getNatGatewayInstanceList", n_nat),
     "nas": ("/vnas/v2/getNasVolumeInstanceList", n_nas),
     "nics": ("/vserver/v2/getNetworkInterfaceList", n_nic),
@@ -160,6 +166,16 @@ def _fetch(account, key):
         return key, [], "응답 형식이 달라 읽지 못했어요"
 
 
+def _targets(account, tg):
+    """Server numbers behind one target group (best effort: a failure just leaves it empty)."""
+    try:
+        data = ncp_get(account, "/vloadbalancer/v2/getTargetList", {"targetGroupNo": tg["no"]})
+        body = next(iter(data.values()), {})
+        return [str(t.get("targetNo")) for t in body.get("targetList", []) if t.get("targetNo")]
+    except (RuntimeError, KeyError, TypeError, AttributeError):
+        return None
+
+
 def collect(account):
     """Fetch every section (6 at a time) and return the normalised inventory."""
     with ThreadPoolExecutor(max_workers=6) as pool:
@@ -167,6 +183,12 @@ def collect(account):
     inv = {k: rows for k, rows, _ in results}
     inv["errors"] = {k: err for k, _, err in results if err}
     inv["dbs"] = [d for k in ("db_mysql", "db_postgresql", "db_mssql", "db_mongodb", "db_cache") for d in inv.pop(k)]
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        found = list(pool.map(lambda g: _targets(account, g), inv["tgroups"]))
+    for g, t in zip(inv["tgroups"], found):
+        g["targets"] = t or []
+    if inv["tgroups"] and all(t is None for t in found):
+        inv["errors"]["tgroups"] = "대상 그룹의 서버 목록을 읽지 못했어요"
     link(inv)
     inv["collected_at"] = now_iso()
     inv["checks"] = checks(inv)
@@ -175,6 +197,8 @@ def collect(account):
 
 def link(inv):
     """Attach each server's IPs, ACGs and storages so the screens and the diagram need no joins."""
+    for lb in inv["lbs"]:
+        lb["groups"] = [g for g in inv["tgroups"] if g["lb"] == lb["no"]]
     pub = {p["target"]: p["ip"] for p in inv["publicips"] if p["target"]}
     nics = {n["no"]: n for n in inv["nics"]}
     acg = {a["no"]: a["name"] for a in inv["acgs"]}
@@ -204,7 +228,7 @@ def link(inv):
         st["server_name"] = (by_server.get(st["server"]) or {}).get("name")
 
 
-OPTIONAL = {"nas", "asgs", "db_mysql", "db_postgresql", "db_mssql", "db_mongodb", "db_cache"}   # 안 쓰는 서비스면 실패해도 정상
+OPTIONAL = {"tgroups", "nas", "asgs", "db_mysql", "db_postgresql", "db_mssql", "db_mongodb", "db_cache"}   # 안 쓰는 서비스면 실패해도 정상
 
 
 def checks(inv):

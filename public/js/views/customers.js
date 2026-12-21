@@ -104,7 +104,7 @@ function mountCustomers() {
       <h3 class="cust-h">ACG (${inv.acgs.length})</h3><p class="muted">${esc(inv.acgs.map((a) => a.name).join(', ') || '-')}</p>`,
   };
 
-  const arch = () => `<div class="cust-arch-bar">
+  const arch = () => `${'tgroups' in cur.inventory ? '' : '<p class="ncp-note" style="margin:0 0 10px">로드밸런서 → 서버 연결 정보가 아직 없어요. <b>지금 수집</b>을 한 번 더 눌러 주세요.</p>'}<div class="cust-arch-bar">
       <button class="btn btn-soft btn-sm" type="button" data-a="zoom">크게 보기</button>
       <button class="btn btn-soft btn-sm" type="button" data-a="dl">SVG 받기</button>
       <button class="btn btn-soft btn-sm" type="button" data-a="save">다이어그램 메뉴에 저장</button>
