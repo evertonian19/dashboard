@@ -1,8 +1,12 @@
 """Customers (cloud inventory): collect a customer's NCP configuration and show the saved result."""
 import json
+import os
+import uuid
 
+from backend.config import FILES
 from backend.db import db, now_iso, record
 from backend.ncp import load_accounts, public_view
+from backend.ncp_arch import draw
 from backend.ncp_inventory import collect
 
 
@@ -36,8 +40,9 @@ class CustomersMixin:
             return self.fail(404, "없는 고객사예요")
         with db() as conn:
             row = conn.execute("SELECT * FROM ncp_inventory WHERE account_id = ?", (account_id,)).fetchone()
-        self.send_json({"customer": {"id": acct["id"], "name": acct["name"]},
-                        "inventory": json.loads(row["data"]) if row else None,
+        inv = json.loads(row["data"]) if row else None
+        self.send_json({"customer": {"id": acct["id"], "name": acct["name"]}, "inventory": inv,
+                        "svg": draw(inv, acct["name"]) if inv else None,
                         "summary": row["summary"] if row else None, "summary_at": row["summary_at"] if row else None})
 
     def collect_customer(self, account_id):
@@ -54,4 +59,30 @@ class CustomersMixin:
                          "ON CONFLICT(account_id) DO UPDATE SET collected_at = excluded.collected_at, data = excluded.data, summary = NULL, summary_at = NULL",
                          (account_id, inv["collected_at"], json.dumps(inv, ensure_ascii=False)))
             record(conn, "수집", "ncp", acct["name"])
-        self.send_json({"customer": {"id": acct["id"], "name": acct["name"]}, "inventory": inv, "summary": None, "summary_at": None})
+        self.send_json({"customer": {"id": acct["id"], "name": acct["name"]}, "inventory": inv,
+                        "svg": draw(inv, acct["name"]), "summary": None, "summary_at": None})
+
+    def save_customer_diagram(self, account_id):
+        """Put the current architecture drawing into the 다이어그램 menu (same-day re-save replaces the file)."""
+        self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 1024))
+        acct = _account(account_id)
+        if not acct:
+            return self.fail(404, "없는 고객사예요")
+        with db() as conn:
+            row = conn.execute("SELECT data FROM ncp_inventory WHERE account_id = ?", (account_id,)).fetchone()
+        if not row:
+            return self.fail(409, "먼저 구성을 수집해 주세요")
+        data = draw(json.loads(row["data"]), acct["name"]).encode()
+        name = f"{acct['name']}_클라우드_아키텍처_{now_iso()[:10]}.svg"
+        with db() as conn:
+            same = conn.execute("SELECT id FROM files WHERE kind = 'diagram' AND name = ? AND deleted_at IS NULL", (name,)).fetchone()
+            file_id = same["id"] if same else uuid.uuid4().hex[:12]
+            with open(os.path.join(FILES, file_id + ".svg"), "wb") as fh:
+                fh.write(data)
+            if same:
+                conn.execute("UPDATE files SET size = ? WHERE id = ?", (len(data), file_id))
+            else:
+                conn.execute("INSERT INTO files (id, kind, name, ext, size, created_at) VALUES (?, 'diagram', ?, '.svg', ?, ?)",
+                             (file_id, name, len(data), now_iso()))
+                record(conn, "등록", "diagram", name)
+        self.send_json({"ok": True, "name": name, "file_id": file_id}, 201)
