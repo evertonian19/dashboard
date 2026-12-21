@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlparse
 
 from backend.api.board import BoardMixin
 from backend.api.customers import CustomersMixin
+from backend.api.edge import EdgeMixin, is_edge, is_local_api
 from backend.api.files import FilesMixin
 from backend.api.history import HistoryMixin
 from backend.api.mail import MailMixin
@@ -38,7 +39,7 @@ from backend.usage import claude_usage
 # ---------------------------------------------------------------------------
 # HTTP
 # ---------------------------------------------------------------------------
-class Handler(BoardMixin, FilesMixin, HistoryMixin, TodosMixin, VaultMixin, MailMixin, NcpMixin, CustomersMixin, SettingsMixin, WeatherMixin, SummaryMixin, BaseHTTPRequestHandler):
+class Handler(EdgeMixin, BoardMixin, FilesMixin, HistoryMixin, TodosMixin, VaultMixin, MailMixin, NcpMixin, CustomersMixin, SettingsMixin, WeatherMixin, SummaryMixin, BaseHTTPRequestHandler):
     server_version = "Dashboard"
     protocol_version = "HTTP/1.1"
 
@@ -93,6 +94,8 @@ class Handler(BoardMixin, FilesMixin, HistoryMixin, TodosMixin, VaultMixin, Mail
                     return self.redirect("/login.html")
             elif path == "/login.html":
                 return self.redirect("/")
+            if is_edge() and path.startswith("/api/") and not is_local_api(path):
+                return self.edge_forward()
             simple = {
                 "/api/config": self.config, "/api/summary": self.summary,
                 "/api/categories": self.list_categories, "/api/posts": self.list_posts,
@@ -167,6 +170,12 @@ class Handler(BoardMixin, FilesMixin, HistoryMixin, TodosMixin, VaultMixin, Mail
         """Run the handler of the first matching route. Writes need the custom
         header (see trusted_write) and, unless the route is open, a session."""
         url = urlparse(self.path)
+        if is_edge() and not is_local_api(url.path):
+            if not self.trusted_write():
+                return self.fail(403, "허용되지 않은 요청이에요")
+            if not self.session():
+                return self.fail(401, "로그인이 필요해요")
+            return self.edge_forward()
         for pattern, handler, *is_open in routes:
             m = re.fullmatch(pattern.replace("ID", "([0-9a-f]{12})"), url.path)
             if not m:
@@ -226,6 +235,8 @@ class Handler(BoardMixin, FilesMixin, HistoryMixin, TodosMixin, VaultMixin, Mail
     # -- login ------------------------------------------------------------
     def session(self):
         """Expiry (epoch seconds) of the caller's session, or None."""
+        if self.edge_trusted():   # forwarded by our own edge, which already checked the login
+            return datetime.now().timestamp() + 60
         morsel = SimpleCookie(self.headers.get("Cookie", "")).get("session")
         if not morsel:
             return None

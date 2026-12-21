@@ -1,0 +1,73 @@
+"""Two-machine setup. The edge (public site) keeps no private data: it serves the pages, handles login
+(+ TOTP) and the public-data APIs itself, and forwards every other /api/ call to the backend over Tailscale.
+The backend trusts a forwarded call only from EDGE_ALLOW and only with EDGE_TOKEN."""
+import hmac
+import http.client
+from urllib.parse import urlparse
+
+from backend.config import EDGE_ALLOW, EDGE_TOKEN, EDGE_UPSTREAM, MAX_UPLOAD
+
+# API calls the edge answers itself (public data, no secrets). Everything else under /api/ goes to the backend.
+LOCAL_API = ("/api/session", "/api/login", "/api/logout", "/api/markets", "/api/rates", "/api/everton", "/api/ios/")
+REQUEST_HEADERS = ("content-type", "x-requested-with", "range", "accept", "if-none-match")
+SKIP_RESPONSE = {"connection", "keep-alive", "transfer-encoding", "set-cookie", "server", "date", "upgrade"}
+
+
+def is_edge():
+    return bool(EDGE_UPSTREAM)
+
+
+def is_local_api(path):
+    return path in LOCAL_API or any(p.endswith("/") and path.startswith(p) for p in LOCAL_API)
+
+
+class _Body:
+    """The request body as a file-like object that ends after `left` bytes (the socket never reports EOF)."""
+    def __init__(self, rfile, left):
+        self.rfile, self.left = rfile, left
+
+    def read(self, n=-1):
+        n = self.left if n is None or n < 0 else min(n, self.left)
+        chunk = self.rfile.read(n) if n else b""
+        self.left -= len(chunk)
+        return chunk
+
+
+class EdgeMixin:
+    def edge_trusted(self):
+        """Backend side: is this a call forwarded by our own edge?"""
+        token = self.headers.get("X-Edge-Token", "")
+        return bool(EDGE_TOKEN and EDGE_ALLOW and token and self.client_address[0] in EDGE_ALLOW
+                    and hmac.compare_digest(token.encode(), EDGE_TOKEN.encode()))
+
+    def edge_forward(self):
+        """Edge side: pass this (already logged-in) request to the backend and stream the answer back."""
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return self.fail(400, "요청 형식이 올바르지 않아요")
+        if length < 0 or length > MAX_UPLOAD + (1 << 20):
+            return self.fail(413, "내용이 너무 길어요")
+        target = urlparse(EDGE_UPSTREAM)
+        headers = {k: v for k, v in self.headers.items() if k.lower() in REQUEST_HEADERS}
+        headers["X-Edge-Token"] = EDGE_TOKEN
+        if length or self.command in ("POST", "PUT"):
+            headers["Content-Length"] = str(length)
+        conn = http.client.HTTPConnection(target.hostname, target.port or 80, timeout=120)
+        try:
+            conn.request(self.command, self.path, body=_Body(self.rfile, length) if length else None, headers=headers)
+            resp = conn.getresponse()
+        except OSError:
+            return self.fail(502, "개인 데이터 서버(WSL)에 연결할 수 없어요. 꺼져 있거나 Tailscale이 끊겼을 수 있어요.")
+        try:
+            self.send_response(resp.status)
+            for key, value in resp.getheaders():
+                if key.lower() not in SKIP_RESPONSE:
+                    self.send_header(key, value)
+            if resp.getheader("Content-Length") is None:
+                self.close_connection = True
+            self.end_headers()
+            while chunk := resp.read(1 << 16):
+                self.wfile.write(chunk)
+        finally:
+            conn.close()

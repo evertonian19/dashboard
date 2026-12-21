@@ -22,7 +22,7 @@ from backend.api.handler import Handler
 from backend import totp
 from backend.auth import add_user, set_login, set_totp
 from backend.bootstrap import init
-from backend.config import DATA, HOST, PORT, TOTP_ISSUER
+from backend.config import BIND_EXTRA, DATA, EDGE_ALLOW, EDGE_TOKEN, EDGE_UPSTREAM, HOST, PORT, TOTP_ISSUER
 from backend.jobs import housekeeping
 from backend.mail import mail_poller
 from backend.usage import statusline_watchdog
@@ -61,14 +61,28 @@ if __name__ == "__main__":
         print(f"  키    : {secret}")
         print(f"  주소  : {totp.uri(secret, name, TOTP_ISSUER)}")
         sys.exit("모든 로그인은 해제됩니다.")
+    if EDGE_TOKEN and not EDGE_UPSTREAM and not EDGE_ALLOW:
+        sys.exit("EDGE_TOKEN 을 쓰려면 EDGE_ALLOW(엣지의 Tailscale IP)도 정해야 해요.")
+    if EDGE_UPSTREAM and not EDGE_TOKEN:
+        sys.exit("EDGE_UPSTREAM 을 쓰려면 EDGE_TOKEN 도 필요해요.")
     init()
-    threading.Thread(target=mail_poller, daemon=True).start()
-    threading.Thread(target=housekeeping, daemon=True).start()
-    threading.Thread(target=statusline_watchdog, daemon=True).start()
+    if not EDGE_UPSTREAM:   # the edge holds no private data, so it runs none of the private background jobs
+        threading.Thread(target=mail_poller, daemon=True).start()
+        threading.Thread(target=housekeeping, daemon=True).start()
+        threading.Thread(target=statusline_watchdog, daemon=True).start()
     threading.Thread(target=ios_app.warm, daemon=True).start()
     httpd = ThreadingHTTPServer((HOST, PORT), Handler)
     httpd.daemon_threads = True
-    print(f"dashboard: http://{HOST}:{PORT}  (data: {DATA})", flush=True)
+    for extra in BIND_EXTRA:   # e.g. the Tailscale address, so the edge can reach this machine
+        try:
+            more = ThreadingHTTPServer((extra, PORT), Handler)
+        except OSError as exc:
+            print(f"cannot listen on {extra}:{PORT}: {exc}", flush=True)
+            continue
+        more.daemon_threads = True
+        threading.Thread(target=more.serve_forever, daemon=True).start()
+        print(f"dashboard: also http://{extra}:{PORT}", flush=True)
+    print(f"dashboard: http://{HOST}:{PORT}  (data: {DATA}){'  [edge -> ' + EDGE_UPSTREAM + ']' if EDGE_UPSTREAM else ''}", flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
