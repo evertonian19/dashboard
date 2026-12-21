@@ -66,9 +66,12 @@ def _entry(username, password):
 
 
 def set_login(username, password):
-    """Replace the owner login (extra accounts are kept)."""
+    """Replace the owner login (extra accounts are kept, and so is the owner's TOTP if the name is unchanged)."""
     data = _read_auth()
-    _write_auth({**_entry(username, password), "extra": data.get("extra", [])})
+    new = {**_entry(username, password), "extra": data.get("extra", [])}
+    if data.get("totp") and data.get("username") == username:
+        new["totp"] = data["totp"]
+    _write_auth(new)
 
 
 def add_user(username, password):
@@ -79,6 +82,29 @@ def add_user(username, password):
     if username == data["username"]:
         raise RuntimeError("기본 계정과 이름이 같아요")
     data["extra"] = [u for u in data.get("extra", []) if u["username"] != username] + [_entry(username, password)]
+    _write_auth(data)
+
+
+def _account(data, username):
+    return next((e for e in [data, *data.get("extra", [])] if e.get("username") == username), None)
+
+
+def totp_secret(username):
+    """The account's TOTP secret, or None when it signs in with the password alone."""
+    entry = _account(_read_auth(), username)
+    return entry.get("totp") if entry else None
+
+
+def set_totp(username, secret):
+    """Require a TOTP code for this account (secret None turns it off). Signs everyone out."""
+    data = _read_auth()
+    entry = _account(data, username)
+    if not entry:
+        raise RuntimeError("없는 계정이에요")
+    if secret:
+        entry["totp"] = secret
+    else:
+        entry.pop("totp", None)
     _write_auth(data)
 
 

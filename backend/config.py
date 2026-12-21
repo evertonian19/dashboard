@@ -10,6 +10,13 @@ FILES = os.path.join(DATA, "files")
 DB_PATH = os.path.join(DATA, "dashboard.sqlite")
 HOST = os.environ.get("HOST", "127.0.0.1")
 PORT = int(os.environ.get("PORT", "8080"))
+# Two-machine setup: "edge" (public web, login + TOTP, no secrets) forwards private API calls to
+# "backend" (owns the data) over Tailscale. Leave all of these empty for the single-machine default.
+EDGE_UPSTREAM = os.environ.get("EDGE_UPSTREAM", "").rstrip("/")                      # edge: where the backend listens
+EDGE_TOKEN = os.environ.get("EDGE_TOKEN", "")                                         # shared secret (edge sends, backend checks)
+EDGE_ALLOW = {ip.strip() for ip in os.environ.get("EDGE_ALLOW", "").split(",") if ip.strip()}   # backend: edge's Tailscale IP
+BIND_EXTRA = [h.strip() for h in os.environ.get("BIND_EXTRA", "").split(",") if h.strip()]      # more addresses to listen on
+TOTP_ISSUER = os.environ.get("TOTP_ISSUER", "dashboard")
 CLAUDE_DIR = os.environ.get("CLAUDE_DIR", os.path.expanduser("~/.claude/projects"))
 MAX_UPLOAD = 200 * 1024 * 1024
 
