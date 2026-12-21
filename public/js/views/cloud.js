@@ -22,8 +22,8 @@ function renderCloud(menu) {
       <div class="card-head"><h2 class="card-title" id="ncpFormTitle">고객사 추가</h2></div>
       <div class="ncp-fields">
         <input class="field" id="ncpName" type="text" maxlength="40" placeholder="고객사 이름 (예: 서울연구원)" aria-label="고객사 이름" autocomplete="off" required>
-        <input class="field" id="ncpAccess" type="text" maxlength="64" placeholder="Access Key ID" aria-label="Access Key ID" autocomplete="off" spellcheck="false">
-        <input class="field" id="ncpSecret" type="password" maxlength="64" placeholder="Secret Key" aria-label="Secret Key" autocomplete="new-password" spellcheck="false">
+        <input class="field" id="ncpAccess" type="text" maxlength="200" placeholder="Access Key ID (예: ncp_iam_…)" aria-label="Access Key ID" autocomplete="off" spellcheck="false">
+        <input class="field" id="ncpSecret" type="password" maxlength="200" placeholder="Secret Key" aria-label="Secret Key" autocomplete="new-password" spellcheck="false">
         <div class="ncp-actions">
           <button class="btn btn-blue" type="submit" id="ncpSave">${icon('plus')} 연결 확인 후 저장</button>
           <button class="btn btn-ghost" type="button" id="ncpCancel" hidden>취소</button>

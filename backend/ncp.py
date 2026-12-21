@@ -19,7 +19,7 @@ from backend.config import DATA
 
 NCP_FILE = os.path.join(DATA, "ncp-accounts.json")
 NCP_HOST = os.environ.get("NCP_API_HOST", "https://ncloud.apigw.gov-ntruss.com")   # 공공 플랫폼
-KEY_RE = re.compile(r"[A-Za-z0-9]{10,64}")
+KEY_RE = re.compile(r"[A-Za-z0-9_\-]{10,200}")   # 예: ncp_iam_… (IAM 인증키는 밑줄이 들어갑니다)
 
 
 def load_accounts():
