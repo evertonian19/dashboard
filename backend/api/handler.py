@@ -193,7 +193,7 @@ class Handler(BoardMixin, FilesMixin, HistoryMixin, TodosMixin, VaultMixin, Mail
             ("/api/mail/accounts", self.add_mail_account), ("/api/mail/refresh", self.refresh_mail),
             ("/api/todos", self.create_todo), ("/api/todos/ID", self.update_todo),
             ("/api/dday-categories", self.create_dday_category), ("/api/dday-categories/ID", self.rename_dday_category),
-            ("/api/customers/ID/collect", self.collect_customer), ("/api/customers/ID/diagram", self.save_customer_diagram), ("/api/ncp/accounts", self.add_ncp_account), ("/api/ncp/accounts/ID", self.update_ncp_account), ("/api/ncp/accounts/ID/test", self.test_ncp_account),
+            ("/api/customers/ID/collect", self.collect_customer), ("/api/customers/ID/diagram", self.save_customer_diagram), ("/api/customers/ID/summary", self.summarize_customer), ("/api/ncp/accounts", self.add_ncp_account), ("/api/ncp/accounts/ID", self.update_ncp_account), ("/api/ncp/accounts/ID/test", self.test_ncp_account),
             ("/api/ddays", self.create_dday), ("/api/ddays/ID", self.update_dday),
             ("/api/history", self.create_history),
             ("/api/memos", self.create_memo), ("/api/memos/ID", self.update_memo),

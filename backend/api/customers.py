@@ -6,6 +6,7 @@ import uuid
 from backend.config import FILES
 from backend.db import db, now_iso, record
 from backend.ncp import load_accounts, public_view
+from backend.ncp_ai import summarize
 from backend.ncp_arch import draw
 from backend.ncp_inventory import collect
 
@@ -61,6 +62,25 @@ class CustomersMixin:
             record(conn, "수집", "ncp", acct["name"])
         self.send_json({"customer": {"id": acct["id"], "name": acct["name"]}, "inventory": inv,
                         "svg": draw(inv, acct["name"]), "summary": None, "summary_at": None})
+
+    def summarize_customer(self, account_id):
+        """Claude's written summary and review of the saved inventory (only when asked)."""
+        self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 1024))
+        acct = _account(account_id)
+        if not acct:
+            return self.fail(404, "없는 고객사예요")
+        with db() as conn:
+            row = conn.execute("SELECT data FROM ncp_inventory WHERE account_id = ?", (account_id,)).fetchone()
+        if not row:
+            return self.fail(409, "먼저 구성을 수집해 주세요")
+        try:
+            text = summarize(acct["name"], json.loads(row["data"]))
+        except RuntimeError as exc:
+            return self.fail(502, str(exc))
+        at = now_iso()
+        with db() as conn:
+            conn.execute("UPDATE ncp_inventory SET summary = ?, summary_at = ? WHERE account_id = ?", (text, at, account_id))
+        self.send_json({"summary": text, "summary_at": at})
 
     def save_customer_diagram(self, account_id):
         """Put the current architecture drawing into the 다이어그램 menu (same-day re-save replaces the file)."""
