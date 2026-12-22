@@ -588,7 +588,8 @@ function mountHome() {
   start(cardOn('memos'), loadMemos);
   start(cardOn('weather'), loadWeather, 600000);
   start(cardOn('system'), loadSystem, 5000);
-  start(cardOn('oci'), loadOci, 30000);
+  start(cardOn('oci'), loadOci, 10000);
+  if (cardOn('oci')) every(1000, tickOci);
   const onVisible = () => { if (!document.hidden && usageOn) loadUsage(); };
   document.addEventListener('visibilitychange', onVisible);
   lifecycle.cleanups.push(() => document.removeEventListener('visibilitychange', onVisible));
@@ -754,11 +755,12 @@ export function ociDetail(o, now = Date.now()) {
   const dots = (o.recent || []).map((r) =>
     `<i class="od ${r.ok ? 'ok' : 'no'}" title="${esc(r.at)}${r.spec ? ` · ${esc(r.spec)}` : ''}${r.reason ? ` · ${esc(r.reason)}` : ''}"></i>`).join('');
   const specs = Object.entries(o.by_spec || {}).map(([k, n]) => `<span class="osp${k === o.current_spec ? ' on' : ''}">${esc(k)} <b>${n}</b></span>`).join('');
-  let status = '';
-  if (o.success) status = '생성 완료';
+  let status = '', state = 'stopped';
+  if (o.success) { status = '생성 완료'; state = 'success'; }
   else if (!o.running) status = '루프가 멈춰 있어요';
-  else if (o.in_progress) status = `시도 중${o.current_since ? ` · ${fmtDateTime(o.current_since)}부터` : ''}`;
+  else if (o.in_progress) { state = 'progress'; status = `시도 중${o.current_since ? ` · ${fmtDateTime(o.current_since)}부터` : ''}`; }
   else if (o.next_at) {
+    state = 'wait';
     const left = Math.max(0, Math.round((new Date(o.next_at).getTime() - now) / 1000));
     status = left > 0 ? `다음 시도까지 ${left}초` : '곧 다음 시도';
   }
@@ -766,13 +768,39 @@ export function ociDetail(o, now = Date.now()) {
       <p class="card-value">${o.attempt != null ? `${numFmt.format(o.attempt)}번째 시도` : '—'}</p>
       <p class="card-note">${esc(o.last_result || '')}${o.last_at ? ` · ${fmtDateTime(o.last_at)}` : ''}</p>
       ${dots ? `<div class="odots" aria-label="최근 시도 결과">${dots}</div>` : ''}
-      <dl class="kv"><dt>지금 상태</dt><dd>${esc(status || '—')}</dd></dl>
+      <dl class="kv"><dt>지금 상태</dt><dd data-oci-state="${state}" data-next="${esc(o.next_at || '')}" data-since="${esc(o.current_since || '')}">${esc(status || '—')}</dd></dl>
       ${o.current_spec ? `<dl class="kv"><dt>시도 사양</dt><dd>${esc(o.current_spec.replace('/', ' OCPU / '))} GB</dd></dl>` : ''}
       ${specs ? `<div class="ospecs">${specs}</div>` : ''}
       ${o.reason && !o.success ? `<dl class="kv"><dt>마지막 실패 사유</dt><dd>${esc(o.reason)}</dd></dl>` : ''}
       <dl class="kv"><dt>누적 시도</dt><dd>${numFmt.format(o.total_attempts ?? 0)}회${o.today_attempts ? ` (오늘 ${numFmt.format(o.today_attempts)})` : ''}</dd></dl>
-      ${o.elapsed != null ? `<dl class="kv"><dt>시도 시작 후</dt><dd>${spanText(o.elapsed)}${o.interval ? ` · ${o.interval}초 간격` : ''}</dd></dl>` : ''}
-      <dl class="kv"><dt>이번 달 과금</dt><dd>${cost}</dd></dl>`;
+      ${o.elapsed != null ? `<dl class="kv"><dt>시도 시작 후</dt><dd><span data-oci-run="${o.running && o.started_at ? esc(o.started_at) : ''}">${spanText(o.elapsed)}</span>${o.interval ? ` · ${o.interval}초 간격` : ''}</dd></dl>` : ''}
+      <dl class="kv"><dt>이번 달 과금</dt><dd>${cost}</dd></dl>
+      <p class="card-note oci-live" data-oci-age>방금 갱신</p>`;
+}
+
+// 서버에서 받아 온 사이에도 1초마다 숫자를 다시 계산해 "실시간"으로 보이게 합니다.
+let ociLoadedAt = 0;
+function tickOci(now = Date.now()) {
+  const st = $('#oci [data-oci-state]');
+  if (!st) return;
+  const t = (v) => (v ? new Date(v).getTime() : NaN);
+  if (st.dataset.ociState === 'wait') {
+    const left = Math.round((t(st.dataset.next) - now) / 1000);
+    if (Number.isFinite(left)) st.textContent = left > 0 ? `다음 시도까지 ${left}초` : '곧 다음 시도';
+  } else if (st.dataset.ociState === 'progress') {
+    const since = Math.round((now - t(st.dataset.since)) / 1000);
+    if (Number.isFinite(since) && since >= 0) st.textContent = `시도 중 · ${since}초째`;
+  }
+  const run = $('#oci [data-oci-run]');
+  if (run && run.dataset.ociRun) {
+    const sec = Math.round((now - t(run.dataset.ociRun)) / 1000);
+    if (Number.isFinite(sec) && sec >= 0) run.textContent = spanText(sec);
+  }
+  const age = $('#oci [data-oci-age]');
+  if (age && ociLoadedAt) {
+    const sec = Math.max(0, Math.round((now - ociLoadedAt) / 1000));
+    age.textContent = sec < 3 ? '방금 갱신' : `${sec}초 전 갱신`;
+  }
 }
 
 async function loadOci() {
@@ -781,8 +809,10 @@ async function loadOci() {
     if (!$('#oci')) return;
     if (!o.available) { fill('#oci', '<p class="empty-inline">이 서버에는 재시도 기록이 없어요.</p>'); return; }
     fill('#ociChip', o.success ? '<span class="chip add">성공</span>' : o.running ? '<span class="chip add">재시도 중</span>' : '<span class="chip del">멈춤</span>');
+    ociLoadedAt = Date.now();
     fill('#oci', ociDetail(o));
+    tickOci();
   } catch (e) { fill('#oci', errLine(e)); }
 }
 
-export { mountHome, renderHome };
+export { loadOci, mountHome, renderHome, tickOci };

@@ -44,3 +44,7 @@
 .osp { padding: 2px 8px; border-radius: 999px; background: var(--paper-deep); font-size: 12px; font-weight: 600; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .osp.on { background: var(--blue-soft); color: var(--accent-text); }
 .osp b { color: var(--ink); }
+.oci-live { margin: 10px 0 0; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.oci-live::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #2FA56B; vertical-align: 1px; animation: ocipulse 2s ease-in-out infinite; }
+@keyframes ocipulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .oci-live::before { animation: none; } }
