@@ -27,11 +27,13 @@ class CustomersMixin:
             saved = {r["account_id"]: r for r in conn.execute("SELECT account_id, collected_at, data FROM ncp_inventory")}
         rows = []
         for a in load_accounts():
-            row = {"id": a["id"], "name": a["name"], "collected_at": None, "counts": None, "warnings": 0}
+            row = {"id": a["id"], "name": a["name"], "collected_at": None, "counts": None, "warnings": 0, "errors": 0, "warns": 0}
             if a["id"] in saved:
                 inv = json.loads(saved[a["id"]]["data"])
                 row.update(collected_at=saved[a["id"]]["collected_at"], counts=_counts(inv),
-                           warnings=sum(1 for c in inv.get("checks", []) if c["level"] in ("warn", "error")))
+                           warnings=sum(1 for c in inv.get("checks", []) if c["level"] in ("warn", "error")),
+                           errors=sum(1 for c in inv.get("checks", []) if c["level"] == "error"),
+                           warns=sum(1 for c in inv.get("checks", []) if c["level"] == "warn"))
             rows.append(row)
         self.send_json({"customers": rows})
 

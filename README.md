@@ -12,7 +12,7 @@ backend/         server modules
   auth.py db.py config.py bootstrap.py sanitize.py ...
 public/          served files (everything except login.* requires login)
   js/            main.js, core/ (api, state, registry), views/ (one per menu), shell/ (menus, layout, theme, search, markets, rail)
-  css/           base -> layout -> components -> views -> fm-theme -> responsive -> fm-layout -> favorites -> board -> brand -> markets -> rail
+  css/           base -> layout -> components -> views -> fm-theme -> responsive -> fm-layout -> favorites -> board -> brand -> markets -> rail -> customers
 tests/           smoke_api.py, test_totp.py
 ```
 

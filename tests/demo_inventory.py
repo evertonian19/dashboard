@@ -83,10 +83,19 @@ def write(data_dir):
     init()
     auth.set_login("demo", "demo-pass-1234")
     inv = build()
+    clean = build()   # a second customer with nothing to report
+    clean["checks"] = []
+    for sv in clean["servers"]:
+        sv["last_backup"], sv["snapshots"], sv["images"] = day(1), 3, 1
+    clean["servers"] = [sv for sv in clean["servers"] if sv["status"] == "RUN" and sv["vpc"] == "v1"][:6]
+    accounts = [("a1b2c3d4e5f6", "샘플병원 (가상 데이터)", inv), ("b2c3d4e5f6a1", "예시대학교 (가상)", clean), ("c3d4e5f6a1b2", "테스트기업 (가상, 미수집)", None)]
     with open(os.path.join(data_dir, "ncp-accounts.json"), "w") as fh:
-        json.dump([{"id": "a1b2c3d4e5f6", "name": "샘플병원 (가상 데이터)", "access_key": "ncp_iam_DEMODEMODEMO", "secret_key": "ncp_iam_DEMODEMODEMO", "servers": len(inv["servers"])}], fh)
+        json.dump([{"id": i, "name": n, "access_key": "ncp_iam_DEMODEMODEMO", "secret_key": "ncp_iam_DEMODEMODEMO", "servers": 1} for i, n, _ in accounts], fh)
     conn = sqlite3.connect(os.path.join(data_dir, "dashboard.sqlite"))
-    conn.execute("INSERT OR REPLACE INTO ncp_inventory (account_id, collected_at, data) VALUES (?, ?, ?)", ("a1b2c3d4e5f6", inv["collected_at"], json.dumps(inv, ensure_ascii=False)))
+    conn.execute("DELETE FROM ncp_inventory")
+    for i, _n, data in accounts:
+        if data:
+            conn.execute("INSERT INTO ncp_inventory (account_id, collected_at, data) VALUES (?, ?, ?)", (i, data["collected_at"], json.dumps(data, ensure_ascii=False)))
     conn.commit()
     conn.close()
 

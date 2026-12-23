@@ -16,15 +16,17 @@ function renderCustomers(menu) {
       <div>
         <p class="eyebrow">${esc(menu.label)}</p>
         <h1 class="page-title">${esc(menu.label)}</h1>
-        <p class="page-desc">고객사를 고르면 서버·스토리지·백업·네트워크·로드밸런서·보안 구성과 전체 아키텍처를 볼 수 있어요.</p>
+        <p class="page-desc">고객사 카드를 누르면 서버·스토리지·백업·네트워크·로드밸런서·보안 구성과 전체 아키텍처를 볼 수 있어요.</p>
       </div>
     </header>
     <section class="card cust-card">
-      <div class="cust-bar">
-        <select class="field cust-select" id="custSel" aria-label="고객사 선택"></select>
-        <button class="btn btn-blue" type="button" id="custCollect">${icon('restore')} 지금 수집</button>
-        <span class="muted" id="custAt"></span>
+      <div class="cust-list" id="custList" role="list" aria-label="고객사 목록"></div>
+    </section>
+    <section class="card cust-card">
+      <div class="cust-head">
+        <div class="cust-title"><h2 id="custName">고객사</h2><span class="muted" id="custAt"></span></div>
         <span class="cust-sev" id="custSev"></span>
+        <button class="btn btn-blue" type="button" id="custCollect">${icon('restore')} 지금 수집</button>
       </div>
       <nav class="tabs cat-tabs" id="custTabs" aria-label="구성 보기"></nav>
       <div id="custBody" class="cust-body"><p class="empty-inline">불러오는 중…</p></div>
@@ -111,8 +113,8 @@ function buildReport(c) {
 }
 
 function mountCustomers() {
-  const sel = $('#custSel'), body = $('#custBody'), tabs = $('#custTabs'), at = $('#custAt'), btn = $('#custCollect'), sev = $('#custSev');
-  let list = [], cur = null, tab = 'overview', busy = false, open = new Set();
+  const listEl = $('#custList'), nameEl = $('#custName'), body = $('#custBody'), tabs = $('#custTabs'), at = $('#custAt'), btn = $('#custCollect'), sev = $('#custSev');
+  let list = [], cur = null, curId = '', tab = 'overview', busy = false, open = new Set();
   const flt = { q: '', tier: '', status: '', backup: '' };
 
   const drawTabs = () => {
@@ -127,14 +129,14 @@ function mountCustomers() {
     const run = inv.servers.filter((s) => s.status === 'RUN').length;
     const bk = inv.servers.filter((s) => s.snapshots || s.images).length, noBk = inv.servers.length - bk;
     const stale = inv.servers.filter((s) => s.last_backup && days(s.last_backup) > 7).length;
-    const group = (l) => { const c = inv.checks.filter((x) => x.level === l); return c.length ? `<div class="ck-group"><h4 class="ck-title ${LEVEL[l][1]}">${LEVEL[l][0]} <span>${c.length}</span></h4><ul class="ck-list">${c.map((x) => `<li class="${LEVEL[l][1]}">${esc(x.text)}</li>`).join('')}</ul></div>` : ''; };
+    const group = (l) => { const c = inv.checks.filter((x) => x.level === l); return c.length ? `<div class="ck-group"><h4 class="ck-title ${LEVEL[l][1]}">${LEVEL[l][0]} <span>${c.length}</span></h4><ul class="ck-list">${c.map((x) => `<li class="${LEVEL[l][1]}"><span class="ck-tag">${LEVEL[l][0]}</span>${esc(x.text)}</li>`).join('')}</ul></div>` : ''; };
     const tiers = TIER_ORDER.map((k) => [k, inv.servers.filter((s) => s.tier === k)]).filter(([, v]) => v.length);
     const pubLbs = inv.lbs.filter((l) => l.network === 'PUBLIC');
     const exposure = [...pubLbs.map((l) => [chip('공인 LB', 'warn'), `<b>${esc(l.name)}</b>`, esc((l.ips || []).join(', ')), (l.listeners || []).map((x) => chip(`${x.proto} ${x.port}`)).join(' ') || '-']),
       ...inv.publicips.map((p) => [chip('공인 IP', 'bad'), `<b>${esc(p.target_name || '-')}</b>`, esc(p.ip), (inv.servers.find((s) => s.no === p.target) || {}).tier ? chip(TIER[inv.servers.find((s) => s.no === p.target).tier]) : ''])];
     return `${sect('한눈에 보기', `<div class="cust-stats">${stat('서버', `${inv.servers.length}대`, `실행 ${run} · 중지 ${inv.servers.length - run}`)}${stat('스토리지 할당', gb(inv.storages.reduce((a, x) => a + (x.size_gb || 0), 0)), `${inv.storages.length}개 디스크`)}${stat('백업 있는 서버', `${bk} / ${inv.servers.length}`, noBk ? `백업 없음 ${noBk}대` : stale ? `7일 초과 ${stale}대` : '최근 백업 있음', noBk ? 'tone-bad' : stale ? 'tone-warn' : 'tone-ok')}${stat('스냅샷 · 이미지', `${inv.snapshots.length} · ${inv.images.length}`)}${stat('로드밸런서', `${inv.lbs.length}개`, `공인 ${pubLbs.length}`)}${stat('공인 IP', `${inv.publicips.length}개`)}${stat('VPC · 서브넷', `${inv.vpcs.length} · ${inv.subnets.length}`)}${stat('ACG', `${inv.acgs.length}개`, `${inv.acgs.filter((a) => (a.exposed || []).length).length ? `전체 개방 ${inv.acgs.filter((a) => (a.exposed || []).length).length}` : '전체 개방 없음'}`)}</div>`)}
       ${sect('먼저 볼 것', inv.checks.length ? group('error') + group('warn') + group('info') : '<p class="empty-inline">특별히 눈에 띄는 문제가 없어요.</p>')}
-      ${sect('계층별 서버', `<div class="tier-grid">${tiers.map(([k, v]) => `<div class="tier-card t-${k}"><h4>${TIER[k]} <span>${v.length}</span></h4><ul>${v.map((x) => `<li><a href="#" data-goto="${x.no}">${esc(x.name)}</a> ${x.status === 'RUN' ? '' : chip('중지', 'mute')}</li>`).join('')}</ul></div>`).join('')}</div>`, '서브넷·서버 이름으로 나눈 값이에요 · 이름을 누르면 서버 상세로 이동')}
+      ${sect('계층별 서버', `<div class="tier-grid">${tiers.map(([k, v]) => `<div class="tier-card t-${k}"><h4>${TIER[k]} <span>${v.length}대</span></h4><ul>${v.map((x) => `<li class="${x.status === 'RUN' ? '' : 'is-off'}"><a href="#" data-goto="${x.no}">${esc(x.name)}</a>${x.status === 'RUN' ? '' : ' <small>중지</small>'}</li>`).join('')}</ul></div>`).join('')}</div>`, '서브넷·서버 이름으로 나눈 값이에요 · 이름을 누르면 서버 상세로 이동')}
       ${sect('외부 노출 현황', table(['구분', '대상', '주소', '포트 / 계층'], exposure), '인터넷에서 닿을 수 있는 입구')}
       ${sect('환경', table(['VPC', 'CIDR', '서버', '서브넷', 'Zone'], inv.vpcs.map((v) => [`<b>${esc(v.name)}</b>`, esc(v.cidr || ''), `${inv.servers.filter((s) => s.vpc === v.no).length}대`, `${inv.subnets.filter((x) => x.vpc === v.no).length}개`, esc([...new Set(inv.subnets.filter((x) => x.vpc === v.no).map((x) => x.zone))].join(', '))])))}
       <p class="ncp-note">백업은 공공 플랫폼에 일반 백업 API가 없어 <b>블록 스토리지 스냅샷 + 서버 이미지</b>로 판단해요. 디스크 실제 사용률, 데이터베이스 자체 백업, 모니터링 지표는 수집하지 않아요.</p>`;
@@ -158,9 +160,13 @@ function mountCustomers() {
       && (!flt.backup || (flt.backup === 'none' ? !s.snapshots && !s.images : s.last_backup && days(s.last_backup) > 7)))
       .sort((a, b) => TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier) || a.name.localeCompare(b.name));
     $('#fCount').textContent = `${rows.length} / ${inv.servers.length}대`;
+    const perTier = {}; rows.forEach((s) => { perTier[s.tier] = (perTier[s.tier] || 0) + 1; });
+    let lastTier = null;
     $('#srvBody').innerHTML = rows.map((s) => {
       const o = open.has(s.no), size = inv.storages.filter((x) => x.server === s.no).reduce((a, x) => a + (x.size_gb || 0), 0);
-      return `<tr class="srv-row ${o ? 'is-open' : ''}" data-srv="${s.no}"><td class="srv-caret">${o ? '▾' : '▸'}</td><td><b>${esc(s.name)}</b></td><td>${chip(TIER[s.tier] || '-', `t-${s.tier}`)}</td><td>${statusChip(s.status)}</td><td>${esc(s.spec || '')} <small>${s.cpu}vCPU/${s.mem_gb}GB</small></td><td>${esc(s.private_ip || '-')}</td><td>${s.public_ip ? `<b class="pubip">${esc(s.public_ip)}</b>` : '-'}</td><td>${gb(size)}</td><td>${ageChip(s.last_backup)}</td><td><small>${esc(fmtOs(s.image, s.os))}</small></td></tr>${o ? `<tr class="srv-detail"><td colspan="10">${serverDetail(inv, s)}</td></tr>` : ''}`;
+      const head = s.tier !== lastTier ? `<tr class="tier-row t-${s.tier}"><td colspan="10"><b>${TIER[s.tier] || '기타'}</b> <span>${perTier[s.tier]}대</span></td></tr>` : '';
+      lastTier = s.tier;
+      return `${head}<tr class="srv-row r-${s.tier} ${o ? 'is-open' : ''}" data-srv="${s.no}"><td class="srv-caret">${o ? '▾' : '▸'}</td><td><b>${esc(s.name)}</b></td><td>${chip(TIER[s.tier] || '-', `t-${s.tier}`)}</td><td>${statusChip(s.status)}</td><td>${esc(s.spec || '')} <small>${s.cpu}vCPU/${s.mem_gb}GB</small></td><td>${esc(s.private_ip || '-')}</td><td>${s.public_ip ? `<b class="pubip">${esc(s.public_ip)}</b>` : '-'}</td><td>${gb(size)}</td><td>${ageChip(s.last_backup)}</td><td><small>${esc(fmtOs(s.image, s.os))}</small></td></tr>${o ? `<tr class="srv-detail"><td colspan="10">${serverDetail(inv, s)}</td></tr>` : ''}`;
     }).join('') || '<tr><td colspan="10" class="empty-inline">조건에 맞는 서버가 없어요.</td></tr>';
   };
 
@@ -216,8 +222,24 @@ function mountCustomers() {
 
   const VIEWS = { overview, servers: serversView, storages: storagesView, backup: backupView, network: networkView, lb: lbView, security: securityView };
 
+  const rel = (iso) => {
+    if (!iso) return '';
+    const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+    return m < 1 ? '방금 수집' : m < 60 ? `${m}분 전 수집` : m < 1440 ? `${Math.floor(m / 60)}시간 전 수집` : `${Math.floor(m / 1440)}일 전 수집`;
+  };
+  const renderList = () => {
+    listEl.innerHTML = list.length ? list.map((c) => {
+      const tone = !c.collected_at ? 'none' : c.errors ? 'bad' : c.warns ? 'warn' : 'ok';
+      const badges = !c.collected_at ? '<span class="sevb none">미수집</span>' : `${c.errors ? `<span class="sevb bad">위험 ${c.errors}</span>` : ''}${c.warns ? `<span class="sevb warn">주의 ${c.warns}</span>` : ''}${!c.errors && !c.warns ? '<span class="sevb ok">이상 없음</span>' : ''}`;
+      const meta = c.counts ? `서버 ${c.counts.servers}대 · 스토리지 ${c.counts.storages}개 · LB ${c.counts.lbs}개` : '아직 구성을 수집하지 않았어요';
+      return `<button type="button" role="listitem" class="cust-item tone-${tone} ${c.id === curId ? 'is-active' : ''}" data-id="${c.id}" ${c.id === curId ? 'aria-current="true"' : ''}><span class="ci-name">${esc(c.name)}</span><span class="ci-meta">${meta}</span><span class="ci-foot"><span class="ci-sev">${badges}</span><span class="ci-at">${rel(c.collected_at)}</span></span></button>`;
+    }).join('') : '<p class="empty-inline">등록된 고객사가 없어요. <a href="#menu11">클라우드 메뉴</a>에서 고객사 인증키를 먼저 등록해 주세요.</p>';
+  };
+
   const draw = () => {
     drawTabs();
+    nameEl.textContent = cur ? cur.customer.name : '고객사';
+    btn.disabled = !curId;
     if (!cur) { body.innerHTML = list.length ? '<p class="empty-inline">고객사를 선택해 주세요.</p>' : '<p class="empty-inline">등록된 고객사가 없어요. <a href="#menu11">클라우드 메뉴</a>에서 고객사 인증키를 먼저 등록해 주세요.</p>'; at.textContent = ''; sev.innerHTML = ''; return; }
     if (!cur.inventory) { body.innerHTML = '<p class="empty-inline">아직 수집한 구성이 없어요. 위의 <b>지금 수집</b>을 눌러 주세요.</p>'; at.textContent = ''; sev.innerHTML = ''; return; }
     const inv = cur.inventory;
@@ -228,6 +250,7 @@ function mountCustomers() {
   };
 
   const pick = async (id) => {
+    curId = id; renderList();
     cur = null; open = new Set(); body.innerHTML = '<p class="empty-inline">불러오는 중…</p>';
     if (!id) return draw();
     try { cur = await api('/customers/' + id); } catch (e) { body.innerHTML = `<p class="empty-inline">${esc(e.message)}</p>`; return; }
@@ -235,20 +258,19 @@ function mountCustomers() {
   };
   const refreshList = async () => {
     list = (await api('/customers')).customers;
-    const keep = sel.value;
-    sel.innerHTML = list.length ? list.map((c) => `<option value="${c.id}">${esc(c.name)}${c.warnings ? ` · 확인 ${c.warnings}` : ''}</option>`).join('') : '<option value="">고객사 없음</option>';
-    if (keep && list.some((c) => c.id === keep)) sel.value = keep;
+    if (!list.some((c) => c.id === curId)) curId = list.length ? list[0].id : '';
+    renderList();
   };
   const run = async (button, fn, label) => {
     if (busy) return; busy = true; const old = button.innerHTML; button.disabled = true; button.textContent = label;
     try { await fn(); } catch (e) { toast(e.message); } finally { busy = false; button.disabled = false; button.innerHTML = old; }
   };
 
-  sel.addEventListener('change', () => pick(sel.value));
+  listEl.addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (b && b.dataset.id !== curId) pick(b.dataset.id); });
   tabs.addEventListener('click', (e) => { const a = e.target.closest('[data-t]'); if (!a) return; e.preventDefault(); tab = a.dataset.t; draw(); });
   btn.addEventListener('click', () => {
-    if (!sel.value) return toast('고객사를 먼저 선택해 주세요');
-    run(btn, async () => { cur = await api(`/customers/${sel.value}/collect`, jsonBody({})); await refreshList(); draw(); toast('구성을 수집했어요'); }, '수집 중… (최대 1분)');
+    if (!curId) return toast('고객사를 먼저 선택해 주세요');
+    run(btn, async () => { cur = await api(`/customers/${curId}/collect`, jsonBody({})); await refreshList(); draw(); toast('구성을 수집했어요'); }, '수집 중… (최대 1분)');
   });
   body.addEventListener('input', (e) => {
     const m = { fQ: 'q', fTier: 'tier', fStatus: 'status', fBackup: 'backup' }[e.target.id];
@@ -269,7 +291,7 @@ function mountCustomers() {
   });
 
   (async () => {
-    try { await refreshList(); await pick(sel.value); } catch (e) { body.innerHTML = `<p class="empty-inline">${esc(e.message)}</p>`; }
+    try { await refreshList(); await pick(curId); } catch (e) { body.innerHTML = `<p class="empty-inline">${esc(e.message)}</p>`; }
   })();
 }
 
