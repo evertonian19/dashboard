@@ -464,7 +464,8 @@ def draw(inv, name):
                          + _txt(x + w / 2, y + 15, n["label"], 10.5, "#fff" if solid else INK, "700", "middle", w - 6))
         elif n["kind"] == "tg":
             miss = n.get("missing")
-            nodes.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{n["h"]}" rx="3" fill="{n["acc"]}" fill-opacity=".12" stroke="{n["acc"]}" stroke-width="1.8"{" stroke-dasharray=\"4 3\"" if miss else ""}/>'
+            dash_tg = ' stroke-dasharray="4 3"' if miss else ""
+            nodes.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{n["h"]}" rx="3" fill="{n["acc"]}" fill-opacity=".12" stroke="{n["acc"]}" stroke-width="1.8"{dash_tg}/>'
                          + _txt(x + w / 2, y + 16, n["label"], 11.5, n["acc"] if miss else INK, "700", "middle", w - 8)
                          + _txt(x + w / 2, y + 31, n["lines"][0], 10, MUTED, "400", "middle", w - 8))
         elif n["kind"] == "nat":
