@@ -2,7 +2,7 @@
 import { MENUS } from '../core/registry.js';
 import { mountBoard, renderBoard } from '../views/board.js';
 import { mountCloud, renderCloud } from '../views/cloud.js';
-import { mountCustomers, renderCustomers } from '../views/customers.js';
+import { mountCustomers, renderCustomers } from '../views/customers.js?v=2';
 import { mountDiagrams, renderDiagrams } from '../views/diagrams.js';
 import { mountDocuments, renderDocuments } from '../views/documents.js';
 import { mountHistory, renderHistory } from '../views/history.js';
