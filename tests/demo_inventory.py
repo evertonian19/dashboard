@@ -16,6 +16,13 @@ def day(ago):
     return (datetime.now() - timedelta(days=ago)).strftime("%Y-%m-%dT%H:%M:%S+0900")
 
 
+def acg_of(name):
+    """one security group per tier, plus one deliberately shared across tiers (rules on it are ambiguous)"""
+    return ([["acg-web"]] if name.startswith("web") else [["acg-was"]] if name.startswith(("was", "dev-app")) else
+            [["acg-db", "acg-shared"]] if name == "db-02" else [["acg-db"]] if name.startswith("db") else
+            [["acg-bastion"]] if name == "bastion-01" else [["acg-dmz"]] if name.startswith("dmz") else [["acg-internal", "acg-shared"]])[0]
+
+
 def build():
     sys.path.insert(0, ROOT)
     vpcs = [{"no": "v1", "name": "prod-vpc", "cidr": "10.10.0.0/16", "status": "RUN"},
@@ -38,7 +45,7 @@ def build():
         servers.append({"no": no, "name": name, "status": st, "zone": "KR-1", "cpu": sp[1], "mem_gb": sp[2], "spec": sp[0],
                         "image": "x.y.z.rocky.0810.64b" if sid % 2 else "x.y.z.ubntu.2204.64b", "os": "Linux", "vpc": "v2" if sn == "s7" else "v1", "subnet": sn,
                         "created": day(900 - i * 40), "uptime": day(30 + i), "key": "key-prod", "protect": i % 3 != 0, "tier": "",
-                        "private_ip": f"10.10.{sid}.{10 + i}", "public_ip": pub, "acg": ["acg-bastion"] if pub else ["acg-internal"],
+                        "private_ip": f"10.10.{sid}.{10 + i}", "public_ip": pub, "acg": acg_of(name),
                         "storages": [f"d{i}"], "snapshots": 0 if bk is None else 3, "images": 0 if bk is None else 1,
                         "last_backup": None if bk is None else day(bk)})
         storages.append({"no": f"d{i}", "name": f"{name}-root", "server": no, "server_name": name, "size_gb": 800.0 if sn == "s4" else 100.0, "type": "SSD", "disk": "SSD",
@@ -57,10 +64,15 @@ def build():
     for sv in servers:
         sv["tier"] = tier_of(sv, sub_by.get(sv["subnet"]))
     tgroups = [dict(g, no=f"tg{n}", lb=lb["no"]) for n, lb in enumerate(lbs, 1) for g in lb["groups"]]
-    acgs = [{"no": "a1", "name": "acg-bastion", "vpc": "v1", "default": False, "exposed": [{"proto": "TCP", "ports": "22", "hits": ["bastion-01"]}],
-             "rules": [{"dir": "in", "proto": "TCP", "ports": "22", "cidr": "0.0.0.0/0", "src_acg": None, "desc": "ssh"}, {"dir": "out", "proto": "TCP", "ports": "1-65535", "cidr": "0.0.0.0/0", "src_acg": None, "desc": ""}]},
-            {"no": "a2", "name": "acg-internal", "vpc": "v1", "default": False, "exposed": [],
-             "rules": [{"dir": "in", "proto": "TCP", "ports": "8080", "cidr": "10.10.0.0/16", "src_acg": None, "desc": "app"}, {"dir": "in", "proto": "TCP", "ports": "3306", "cidr": "10.10.2.0/24", "src_acg": None, "desc": "db"}]}]
+    rule = lambda ports, cidr, src=None, desc="": {"dir": "in", "proto": "TCP", "ports": ports, "cidr": cidr, "src_acg": src, "desc": desc}   # noqa: E731
+    out_all = {"dir": "out", "proto": "TCP", "ports": "1-65535", "cidr": "0.0.0.0/0", "src_acg": None, "desc": ""}
+    acgs = [{"no": "a1", "name": "acg-bastion", "vpc": "v1", "default": False, "exposed": [{"proto": "TCP", "ports": "22", "hits": ["bastion-01"]}], "rules": [rule("22", "0.0.0.0/0", desc="ssh"), out_all]},
+            {"no": "a2", "name": "acg-internal", "vpc": "v1", "default": False, "exposed": [], "rules": [rule("8080", "10.10.0.0/16", desc="app")]},
+            {"no": "a3", "name": "acg-web", "vpc": "v1", "default": False, "exposed": [], "rules": [rule("8080", "10.10.0.0/24", desc="from LB subnet")]},
+            {"no": "a4", "name": "acg-was", "vpc": "v1", "default": False, "exposed": [], "rules": [rule("8080", "10.10.1.0/24", desc="from web subnet"), rule("22", "", "a1", "from bastion")]},
+            {"no": "a5", "name": "acg-db", "vpc": "v1", "default": False, "exposed": [], "rules": [rule("3306", "", "a4", "from was")]},
+            {"no": "a6", "name": "acg-dmz", "vpc": "v1", "default": False, "exposed": [{"proto": "TCP", "ports": "443", "hits": ["dmz-proxy-01"]}], "rules": [rule("443", "0.0.0.0/0", desc="https")]},
+            {"no": "a7", "name": "acg-shared", "vpc": "v1", "default": False, "exposed": [], "rules": [rule("9100", "10.10.2.0/24", desc="monitoring (shared by two tiers)")]}]
     checks = [{"level": "error", "text": "db-02 에 스냅샷·서버 이미지가 하나도 없어요"},
               {"level": "error", "text": "was-old 는 중지 상태인데 마지막 백업이 1.9년 전이에요"},
               {"level": "warn", "text": "acg-bastion 이 SSH(22)를 인터넷 전체(0.0.0.0/0)에 열어 두었어요 (bastion-01)"},

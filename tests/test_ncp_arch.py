@@ -44,15 +44,19 @@ def main():
     v = copy.deepcopy(base); v["lbs"] = [lb for lb in v["lbs"] if lb["network"] != "PUBLIC"]; check(v, "private lbs only")
     v = copy.deepcopy(base); v["servers"][0]["name"] = "<script>alert(1)</script>&\""; check(v, "xss name")
     v = copy.deepcopy(base); v["rtables"] = [{"vpc": "v1", "routes": [{"type": "VPN", "target": "vpn-1", "dest": "192.168.0.0/16"}]}]; check(v, "vpn")
-    # listener -> target group -> server flow
+    # arrows carry the words: listeners in, target group out, ACG ports between tiers
+    from backend.ncp_arch import layout
+    sc = layout(base, "t")
+    labels = [(e["kind"], e["label"]) for e in sc["edges"] if e["label"]]
+    assert ("internet", "HTTPS 443 · HTTP 80") in labels, labels
+    assert ("tg", "tg-web :8080") in labels and ("tg", "tg-was :8080") in labels, labels
+    assert ("acg", "TCP 8080") in labels and ("acg", "TCP 3306") in labels, labels
+    assert not any("9100" in (lab or "") for _, lab in labels), "shared ACG must stay out"
+    warns = {g["label"].split()[0]: g["sub"] for g in sc["groups"] if g.get("warn")}
+    assert warns.get("DMZ") == "인터넷 개방 TCP 443" and warns.get("관리") == "인터넷 개방 TCP 22", warns
+    assert not any(n["kind"] in ("listener", "tg") for n in sc["nodes"]), "no chips / target-group boxes any more"
     root = ET.fromstring(to_drawio(base, "t"))
-    styles = [c.get("style") or "" for c in root.iter("mxCell")]
-    assert sum("arcSize=50" in x for x in styles) == 3, "listener chips"
-    ids = {c.get("id"): c for c in root.iter("mxCell")}
-    tg_cells = [c for c in root.iter("mxCell") if c.get("id", "").startswith("n") and "strokeWidth=2;fillColor=#ffffff" in (c.get("style") or "")]
-    assert len(tg_cells) == 2, "target group boxes"
-    tg_edges = [c for c in root.iter("mxCell") if c.get("edge") and c.get("source") in {t.get("id") for t in tg_cells}]
-    assert len(tg_edges) == 5, f"TG->server edges {len(tg_edges)}"          # web 2 + was 3
+    assert sum(1 for c in root.iter("mxCell") if c.get("edge")) == len(sc["edges"])
     v = copy.deepcopy(base)
     for lb in v["lbs"]:
         lb["listeners"] = []
@@ -68,13 +72,19 @@ def main():
         v["lbs"][1]["groups"][0]["targets"].append(f"y{i}")
     check(v, "20 targets")
     v = copy.deepcopy(base)
-    v["lbs"][0]["listeners"][0]["tgs"] = ["tg-missing"]
     v["lbs"][0]["name"] = "<b>lb</b>"
-    check(v, "dangling tg + html name")
+    check(v, "html name")
     v = copy.deepcopy(base)
     for k in range(5):
         v["lbs"].append(dict(copy.deepcopy(v["lbs"][0]), no=f"lx{k}", name=f"lb-x{k}"))
     check(v, "many lbs")
+    v = copy.deepcopy(base)
+    v["acgs"] = []
+    check(v, "no acgs")
+    v = copy.deepcopy(base)
+    for a_ in v["acgs"]:
+        a_["rules"] = [dict(r, cidr="not-a-cidr") for r in a_["rules"]]
+    check(v, "bad cidr")
     print("arch ok")
 
 
