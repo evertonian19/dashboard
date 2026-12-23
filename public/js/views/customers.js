@@ -211,7 +211,8 @@ function mountCustomers() {
   const arch = () => `${'tgroups' in cur.inventory ? '' : '<p class="ncp-note" style="margin:0 0 10px">로드밸런서 → 서버 연결 정보가 아직 없어요. <b>지금 수집</b>을 한 번 더 눌러 주세요.</p>'}<div class="cust-arch-bar">
       <button class="btn btn-soft btn-sm" type="button" data-a="zoom">크게 보기</button>
       <button class="btn btn-soft btn-sm" type="button" data-a="dl">SVG 받기</button>
-      <button class="btn btn-soft btn-sm" type="button" data-a="save">다이어그램 메뉴에 저장</button>
+      <button class="btn btn-soft btn-sm" type="button" data-a="drawio">draw.io 파일 받기</button>
+      <button class="btn btn-soft btn-sm" type="button" data-a="save">draw.io로 저장 (다이어그램 메뉴)</button>
       <button class="btn btn-soft btn-sm" type="button" data-a="report">보고서 받기 (HTML)</button>
       <button class="btn btn-blue btn-sm" type="button" data-a="ai">Claude 요약·점검 ${cur.summary ? '다시 받기' : '받기'}</button>
     </div>
@@ -286,6 +287,7 @@ function mountCustomers() {
     if (b.dataset.a === 'zoom') zoomView(svgUrl(), `${cur.customer.name} 아키텍처`);
     else if (b.dataset.a === 'report') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buildReport(cur)], { type: 'text/html' })); a.download = `${cur.customer.name}_클라우드_구성_보고서_${cur.inventory.collected_at.slice(0, 10)}.html`; a.click(); }
     else if (b.dataset.a === 'dl') { const a = document.createElement('a'); a.href = svgUrl(); a.download = `${cur.customer.name}_아키텍처.svg`; a.click(); }
+    else if (b.dataset.a === 'drawio') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([cur.drawio], { type: 'application/xml' })); a.download = `${cur.customer.name}_아키텍처.drawio`; a.click(); }
     else if (b.dataset.a === 'save') run(b, async () => { const r = await api(`/customers/${cur.customer.id}/diagram`, jsonBody({})); toast(`다이어그램 메뉴에 저장했어요: ${r.name}`); }, '저장 중…');
     else if (b.dataset.a === 'ai') run(b, async () => { const r = await api(`/customers/${cur.customer.id}/summary`, jsonBody({})); cur.summary = r.summary; cur.summary_at = r.summary_at; draw(); }, 'Claude가 읽는 중… (최대 3분)');
   });

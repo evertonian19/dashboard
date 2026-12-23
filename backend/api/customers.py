@@ -7,7 +7,7 @@ from backend.config import FILES
 from backend.db import db, now_iso, record
 from backend.ncp import load_accounts, public_view
 from backend.ncp_ai import summarize
-from backend.ncp_arch import draw
+from backend.ncp_arch import draw, to_drawio
 from backend.ncp_inventory import collect
 
 
@@ -45,7 +45,7 @@ class CustomersMixin:
             row = conn.execute("SELECT * FROM ncp_inventory WHERE account_id = ?", (account_id,)).fetchone()
         inv = json.loads(row["data"]) if row else None
         self.send_json({"customer": {"id": acct["id"], "name": acct["name"]}, "inventory": inv,
-                        "svg": draw(inv, acct["name"]) if inv else None,
+                        "svg": draw(inv, acct["name"]) if inv else None, "drawio": to_drawio(inv, acct["name"]) if inv else None,
                         "summary": row["summary"] if row else None, "summary_at": row["summary_at"] if row else None})
 
     def collect_customer(self, account_id):
@@ -63,7 +63,7 @@ class CustomersMixin:
                          (account_id, inv["collected_at"], json.dumps(inv, ensure_ascii=False)))
             record(conn, "수집", "ncp", acct["name"])
         self.send_json({"customer": {"id": acct["id"], "name": acct["name"]}, "inventory": inv,
-                        "svg": draw(inv, acct["name"]), "summary": None, "summary_at": None})
+                        "svg": draw(inv, acct["name"]), "drawio": to_drawio(inv, acct["name"]), "summary": None, "summary_at": None})
 
     def summarize_customer(self, account_id):
         """Claude's written summary and review of the saved inventory (only when asked)."""
@@ -94,17 +94,17 @@ class CustomersMixin:
             row = conn.execute("SELECT data FROM ncp_inventory WHERE account_id = ?", (account_id,)).fetchone()
         if not row:
             return self.fail(409, "먼저 구성을 수집해 주세요")
-        data = draw(json.loads(row["data"]), acct["name"]).encode()
-        name = f"{acct['name']}_클라우드_아키텍처_{now_iso()[:10]}.svg"
+        data = to_drawio(json.loads(row["data"]), acct["name"]).encode()
+        name = f"{acct['name']}_클라우드_아키텍처_{now_iso()[:10]}.drawio"
         with db() as conn:
             same = conn.execute("SELECT id FROM files WHERE kind = 'diagram' AND name = ? AND deleted_at IS NULL", (name,)).fetchone()
             file_id = same["id"] if same else uuid.uuid4().hex[:12]
-            with open(os.path.join(FILES, file_id + ".svg"), "wb") as fh:
+            with open(os.path.join(FILES, file_id + ".drawio"), "wb") as fh:
                 fh.write(data)
             if same:
                 conn.execute("UPDATE files SET size = ? WHERE id = ?", (len(data), file_id))
             else:
-                conn.execute("INSERT INTO files (id, kind, name, ext, size, created_at) VALUES (?, 'diagram', ?, '.svg', ?, ?)",
+                conn.execute("INSERT INTO files (id, kind, name, ext, size, created_at) VALUES (?, 'diagram', ?, '.drawio', ?, ?)",
                              (file_id, name, len(data), now_iso()))
                 record(conn, "등록", "diagram", name)
         self.send_json({"ok": True, "name": name, "file_id": file_id}, 201)
