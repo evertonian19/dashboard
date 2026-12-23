@@ -44,6 +44,37 @@ def main():
     v = copy.deepcopy(base); v["lbs"] = [lb for lb in v["lbs"] if lb["network"] != "PUBLIC"]; check(v, "private lbs only")
     v = copy.deepcopy(base); v["servers"][0]["name"] = "<script>alert(1)</script>&\""; check(v, "xss name")
     v = copy.deepcopy(base); v["rtables"] = [{"vpc": "v1", "routes": [{"type": "VPN", "target": "vpn-1", "dest": "192.168.0.0/16"}]}]; check(v, "vpn")
+    # listener -> target group -> server flow
+    root = ET.fromstring(to_drawio(base, "t"))
+    styles = [c.get("style") or "" for c in root.iter("mxCell")]
+    assert sum("arcSize=50" in x for x in styles) == 3, "listener chips"
+    ids = {c.get("id"): c for c in root.iter("mxCell")}
+    tg_cells = [c for c in root.iter("mxCell") if c.get("id", "").startswith("n") and "strokeWidth=2;fillColor=#ffffff" in (c.get("style") or "")]
+    assert len(tg_cells) == 2, "target group boxes"
+    tg_edges = [c for c in root.iter("mxCell") if c.get("edge") and c.get("source") in {t.get("id") for t in tg_cells}]
+    assert len(tg_edges) == 5, f"TG->server edges {len(tg_edges)}"          # web 2 + was 3
+    v = copy.deepcopy(base)
+    for lb in v["lbs"]:
+        lb["listeners"] = []
+    check(v, "no listeners")
+    v = copy.deepcopy(base)
+    for lb in v["lbs"]:
+        for li in lb["listeners"]:
+            li["tgs"] = []
+    check(v, "listeners without tgs")
+    v = copy.deepcopy(base)
+    for i in range(20):
+        s_ = copy.deepcopy(v["servers"][2]); s_["no"], s_["name"] = f"y{i}", f"was-y{i}"; v["servers"].append(s_)
+        v["lbs"][1]["groups"][0]["targets"].append(f"y{i}")
+    check(v, "20 targets")
+    v = copy.deepcopy(base)
+    v["lbs"][0]["listeners"][0]["tgs"] = ["tg-missing"]
+    v["lbs"][0]["name"] = "<b>lb</b>"
+    check(v, "dangling tg + html name")
+    v = copy.deepcopy(base)
+    for k in range(5):
+        v["lbs"].append(dict(copy.deepcopy(v["lbs"][0]), no=f"lx{k}", name=f"lb-x{k}"))
+    check(v, "many lbs")
     print("arch ok")
 
 
