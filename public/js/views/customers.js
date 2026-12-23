@@ -24,7 +24,7 @@ function renderCustomers(menu) {
     </section>
     <section class="card cust-card">
       <div class="cust-head">
-        <div class="cust-title"><h2 id="custName">고객사</h2><span class="muted" id="custAt"></span></div>
+        <div class="cust-title"><span class="cu-av" id="custAv" aria-hidden="true"></span><div class="cust-name"><h2 id="custName">고객사</h2><span class="muted" id="custAt"></span></div></div>
         <span class="cust-sev" id="custSev"></span>
         <button class="btn btn-blue" type="button" id="custCollect">${icon('restore')} 지금 수집</button>
       </div>
@@ -228,18 +228,23 @@ function mountCustomers() {
     const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
     return m < 1 ? '방금 수집' : m < 60 ? `${m}분 전 수집` : m < 1440 ? `${Math.floor(m / 60)}시간 전 수집` : `${Math.floor(m / 1440)}일 전 수집`;
   };
+  const ini = (n) => [...String(n || '').replace(/^[^\p{L}\p{N}]+/u, '')][0] || '?';
   const renderList = () => {
+    const add = '<a class="cust-item cust-add" role="listitem" href="#menu11"><span class="cust-plus">+</span><span>고객사 추가</span></a>';
     listEl.innerHTML = list.length ? list.map((c) => {
       const tone = !c.collected_at ? 'none' : c.errors ? 'bad' : c.warns ? 'warn' : 'ok';
       const badges = !c.collected_at ? '<span class="sevb none">미수집</span>' : `${c.errors ? `<span class="sevb bad">위험 ${c.errors}</span>` : ''}${c.warns ? `<span class="sevb warn">주의 ${c.warns}</span>` : ''}${!c.errors && !c.warns ? '<span class="sevb ok">이상 없음</span>' : ''}`;
-      const meta = c.counts ? `서버 ${c.counts.servers}대 · 스토리지 ${c.counts.storages}개 · LB ${c.counts.lbs}개` : '아직 구성을 수집하지 않았어요';
-      return `<button type="button" role="listitem" class="cust-item tone-${tone} ${c.id === curId ? 'is-active' : ''}" data-id="${c.id}" ${c.id === curId ? 'aria-current="true"' : ''}><span class="ci-name">${esc(c.name)}</span><span class="ci-meta">${meta}</span><span class="ci-foot"><span class="ci-sev">${badges}</span><span class="ci-at">${rel(c.collected_at)}</span></span></button>`;
-    }).join('') : '<p class="empty-inline">등록된 고객사가 없어요. <a href="#menu11">클라우드 메뉴</a>에서 고객사 인증키를 먼저 등록해 주세요.</p>';
+      const meta = c.counts ? `서버 ${c.counts.servers} · 스토리지 ${c.counts.storages} · LB ${c.counts.lbs}` : '아직 수집하지 않았어요';
+      return `<button type="button" role="listitem" class="cust-item tone-${tone} ${c.id === curId ? 'is-active' : ''}" data-id="${c.id}" ${c.id === curId ? 'aria-current="true"' : ''}>
+        <span class="ci-top"><span class="cu-av">${esc(ini(c.name))}</span><span class="ci-id"><span class="ci-name">${esc(c.name)}</span><span class="ci-meta">${meta}</span></span></span>
+        <span class="ci-foot"><span class="ci-sev">${badges}</span><span class="ci-at">${rel(c.collected_at)}</span></span></button>`;
+    }).join('') + add : '<p class="empty-inline">등록된 고객사가 없어요. <a href="#menu11">클라우드 메뉴</a>에서 고객사 인증키를 먼저 등록해 주세요.</p>';
   };
 
   const draw = () => {
     drawTabs();
     nameEl.textContent = cur ? cur.customer.name : '고객사';
+    $('#custAv').textContent = cur ? ini(cur.customer.name) : '';
     btn.disabled = !curId;
     if (!cur) { body.innerHTML = list.length ? '<p class="empty-inline">고객사를 선택해 주세요.</p>' : '<p class="empty-inline">등록된 고객사가 없어요. <a href="#menu11">클라우드 메뉴</a>에서 고객사 인증키를 먼저 등록해 주세요.</p>'; at.textContent = ''; sev.innerHTML = ''; return; }
     if (!cur.inventory) { body.innerHTML = '<p class="empty-inline">아직 수집한 구성이 없어요. 위의 <b>지금 수집</b>을 눌러 주세요.</p>'; at.textContent = ''; sev.innerHTML = ''; return; }
