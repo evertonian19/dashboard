@@ -17,30 +17,28 @@ from xml.sax.saxutils import escape
 W, PAD = 1200, 24
 BX, BW = PAD + 20, W - 2 * PAD - 40          # tier band: left edge, width
 CX = BX + BW / 2
-NW, NH, PUB_H, ICON = 150, 128, 14, 48         # min server cell width / height (+PUB_H public IP line, +TAG_H target line), icon size
-GAPX, GAPY, GPAD, HEAD = 16, 16, 16, 40
-LB_H, GUT = 48, 56
-EXT_H = 104
-TG_H, CHIP_H, TAG_H, LBCARD_H = 40, 24, 14, 176   # target-group box height, listener chip height, tag line, LB card height
+NW, NH, PUB_H, ICON = 150, 120, 14, 48         # server cell width / height (+PUB_H with a public IP), icon size
+GAPX, GAPY, GPAD, HEAD = 10, 12, 14, 40
+LB_H, GUT = 48, 54
+CW, TG_H, CHIP_H, TAG_H, LBCARD_H = 150, 40, 22, 14, 160   # target-group column width / box height, listener chip height, tag line, LB card height
+TGC = ["#1a73e8", "#e37400", "#8c4fff", "#0f9d8a", "#d6336c", "#6a7a1b"]   # one colour per target group
 MAX_NODES = 24
 FONT = "Helvetica, Arial, Pretendard, 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif"
-INK, MUTED, SOFT, BLUE = "#212121", "#6b7780", "#4a5560", "#1a73e8"
-ICON_C, EDGE_C, BOX_C, BOX_BG = "#455a64", "#78909c", "#9aa5ad", "#fafbfc"   # one icon colour, one line grey, group border / fill
-T_TITLE, T_NAME, T_SUB = 14, 12, 11                                           # three text sizes (+ page title 24, VPC 16)
+INK, MUTED, SOFT, BLUE, LBC = "#222222", "#666666", "#555555", "#1a73e8", "#8c4fff"
 STATE = {"ok": "#1e8e3e", "warn": "#e37400", "bad": "#d93025"}
 
 # key: (title, description, fill, accent)
-TIERS = {"dmz": ("DMZ", "인터넷 직접 노출", BOX_BG, BOX_C),
-         "web": ("WEB · Gateway", "요청을 가장 먼저 받는 앞단", BOX_BG, BOX_C),
-         "app": ("APP · WAS", "업무 로직 처리", BOX_BG, BOX_C),
-         "db": ("DB", "데이터 저장", BOX_BG, BOX_C),
-         "mgt": ("관리 · 운영", "접속·모니터링·배치", BOX_BG, BOX_C),
-         "etc": ("기타", "", BOX_BG, BOX_C)}
+TIERS = {"dmz": ("DMZ", "인터넷 직접 노출", "#fff6f0", "#d2691e"),
+         "web": ("WEB · Gateway", "요청을 가장 먼저 받는 앞단", "#f1f7fd", "#2f6fbf"),
+         "app": ("APP · WAS", "업무 로직 처리", "#f2faf4", "#2e8b57"),
+         "db": ("DB", "데이터 저장", "#f7f3fc", "#7b4cc0"),
+         "mgt": ("관리 · 운영", "접속·모니터링·배치", "#f5f6f8", "#5f6b7a"),
+         "etc": ("기타", "", "#f5f6f8", "#5f6b7a")}
 WORDS = [("dmz", {"dmz"}), ("db", {"db", "rds", "mysql", "mariadb", "pg", "oracle", "mssql", "mongo", "redis", "cache"}),
          ("mgt", {"mgt", "mgmt", "bastion", "ops", "apm", "monitor", "mon", "admin"}),
          ("web", {"web", "front", "proxy", "filter", "nginx", "waf"}), ("app", {"ap", "app", "was", "api", "biz", "tomcat"})]
 VPN_TYPES = ("SSLVPN", "IPSECVPN", "VPNGW", "VPN")
-EXT_ACCENT = BOX_C
+EXT_ACCENT = "#9a7b1c"
 
 
 def tw(s, size):
@@ -120,7 +118,8 @@ def flow_lines(lbs, servers):
 
 
 def band_of(items):
-    return {"pub": False, "tag": False, "nh": NH}
+    pub = any(s["public_ip"] for s in items)
+    return {"pub": pub, "tag": False, "nh": NH + (PUB_H if pub else 0)}
 
 
 def grid(w=BW):
@@ -162,12 +161,11 @@ def layout(inv, name):
         nodes.append(node)
         return node
 
-    any_pub = any(s["public_ip"] for s in inv["servers"])
-    any_tag = any(g_["targets"] for lb_ in inv["lbs"] for g_ in lb_.get("groups", []))
-
     def band_for(items, tagged):
-        """Every server cell in the picture has the same height: the optional lines are reserved once, for all."""
-        return {"pub": any_pub, "tag": any_tag, "nh": NH + (PUB_H if any_pub else 0) + (TAG_H if any_tag else 0)}
+        b = band_of(items)
+        b["tag"] = any(s["no"] in tagged for s in items)
+        b["nh"] += TAG_H if b["tag"] else 0
+        return b
 
     y = 96
     vpcs = inv["vpcs"] or [{"no": None, "name": "VPC 정보 없음", "cidr": ""}]
@@ -194,7 +192,7 @@ def layout(inv, name):
         tgcol, tagged, ci = {}, {}, 0
         for lb in lbs:
             for g_ in lb.get("groups", []):
-                tgcol[(lb["no"], g_["name"])] = BLUE
+                tgcol[(lb["no"], g_["name"])] = TGC[ci % len(TGC)]
                 ci += 1
                 for sn in g_["targets"]:
                     tagged.setdefault(sn, (g_["name"], tgcol[(lb["no"], g_["name"])]))
@@ -205,10 +203,10 @@ def layout(inv, name):
 
         vg = {"id": gid(), "parent": None, "kind": "vpc", "x": PAD, "y": y, "w": W - 2 * PAD, "h": 0,
               "label": vpc["name"] or "VPC", "sub": " · ".join(x for x in ("VPC", vpc["cidr"], f"서버 {len(mine)}대", f"로드밸런서 {len(lbs)}개") if x),
-              "acc": EDGE_C, "fill": "#ffffff"}
+              "acc": "#2e7d32", "fill": "#ffffff"}
         groups.append(vg)
         top = y
-        cur = top + 64
+        cur = top + 60
         seq = []
         if any(lb["network"] == "PUBLIC" for lb in lbs):
             seq.append(("internet", None))
@@ -221,13 +219,13 @@ def layout(inv, name):
 
         flow = flow_lines(lbs, servers)
         if flow:
-            lines_ = flow[:4] + ([f"… 외 {len(flow) - 4}건 (LB 카드 참고)"] if len(flow) > 4 else [])
+            lines_ = flow[:5] + ([f"… 외 {len(flow) - 5}건 (LB 카드 참고)"] if len(flow) > 5 else [])
             first_internet = bool(seq) and seq[0][0] == "internet"
             mw = (CX - 45 - BX - 12) if first_internet else BW
-            mh = 16 * (len(lines_) + 1) + 16
-            memos.append({"x": BX, "y": top + 56, "w": mw, "h": mh, "lines": lines_, "parent": vg["id"]})
+            mh = 16 * len(lines_) + 16
+            memos.append({"x": BX, "y": top + 44, "w": mw, "h": mh, "lines": lines_, "parent": vg["id"]})
             if not first_internet:
-                cur = top + 56 + mh + 24
+                cur = top + 44 + mh + 12
 
         prev = None
         for kind, arg in seq:
@@ -238,42 +236,41 @@ def layout(inv, name):
                 cur += 56 + GUT
             elif kind == "lbs":
                 n = len(arg)
-                _, cw0 = grid()
-                avail = (BW - (n - 1) * 24) / n
-                maxcols = max(1, int((avail - 16) // (cw0 + 16)))
+                avail = (BW - (n - 1) * 20) / n
+                maxcols = max(1, int((avail - 10) // (CW + 10)))
                 plans = [(lb, lb_columns(lb)) for lb in arg]
                 plans = [(lb, cols_[:maxcols], len(cols_) - maxcols) for lb, cols_ in plans]
-                widths = [max(256, max(len(sh), 1) * (cw0 + 16) + 16) for _, sh, _ in plans]
-                x0 = CX - (sum(widths) + (n - 1) * 24) / 2
-                card_h = LBCARD_H if any(sh for _, sh, _ in plans) else 72
+                widths = [max(300, max(len(sh), 1) * (CW + 10) + 10) for _, sh, _ in plans]
+                x0 = CX - (sum(widths) + (n - 1) * 20) / 2
+                card_h = LBCARD_H if any(sh for _, sh, _ in plans) else 64
                 cards, tgs_of, lx = {}, {}, x0
                 for (lb, shown, hidden), lw in zip(plans, widths):
-                    cg = {"id": gid(), "parent": vg["id"], "kind": "lbcard", "x": lx, "y": cur, "w": lw, "h": card_h, "label": "", "acc": BOX_C, "fill": "#ffffff"}
+                    cg = {"id": gid(), "parent": vg["id"], "kind": "lbcard", "x": lx, "y": cur, "w": lw, "h": card_h, "label": "", "acc": LBC, "fill": "#ffffff"}
                     groups.append(cg)
-                    nodes.append({"id": nid(), "parent": cg["id"], "kind": "lb", "x": lx + 16, "y": cur + 8, "w": lw - 32, "h": ICON, "label": lb["name"],
-                                  "lines": [("공인" if lb["network"] == "PUBLIC" else "사설") + f" · {lb['type'].replace('_', ' ').title()}", ", ".join(lb["ips"]) or lb.get("domain") or ""], "acc": ICON_C})
+                    nodes.append({"id": nid(), "parent": cg["id"], "kind": "lb", "x": lx + 10, "y": cur + 6, "w": lw - 20, "h": ICON, "label": lb["name"],
+                                  "lines": [("공인" if lb["network"] == "PUBLIC" else "사설") + f" · {lb['type'].replace('_', ' ').title()}", ", ".join(lb["ips"]) or lb.get("domain") or ""], "acc": LBC})
                     tl = []
                     for j, c in enumerate(shown):
-                        cx0, g_ = lx + 16 + j * (cw0 + 16), c["g"]
-                        col = BLUE if c["name"] else "#c5221f"
-                        tid, ty = nid(), cur + 120
+                        cx0, g_ = lx + 10 + j * (CW + 10), c["g"]
+                        col = tgcol.get((lb["no"], c["name"]), "#5f6b7a") if c["name"] else "#c5221f"
+                        tid, ty = nid(), cur + 108
                         l2 = (f"{g_['protocol']}:{g_['port']} · {len(g_['targets'])}대" if g_ else ("대상 그룹 정보 없음" if c["name"] else "리스너에 연결된 그룹 없음"))
-                        nodes.append({"id": tid, "parent": cg["id"], "kind": "tg", "x": cx0, "y": ty, "w": cw0, "h": TG_H, "label": c["name"] or "대상 그룹 없음",
+                        nodes.append({"id": tid, "parent": cg["id"], "kind": "tg", "x": cx0, "y": ty, "w": CW, "h": TG_H, "label": c["name"] or "대상 그룹 없음",
                                       "lines": [l2], "acc": col, "missing": not c["name"]})
                         chips = c["lis"][:2]
                         for q, li in enumerate(chips):
                             lab = f"{li['proto']} {li['port']}"
-                            cwid = (cw0 - 8) / 2 if len(chips) == 2 else min(cw0 - 16, tw(lab, T_SUB) + 24)
-                            chx = cx0 + q * (cwid + 8) if len(chips) == 2 else cx0 + (cw0 - cwid) / 2
-                            chid, chy = nid(), cur + 72
+                            cwid = (CW - 6) / 2 if len(chips) == 2 else min(CW - 20, tw(lab, 10.5) + 18)
+                            chx = cx0 + q * (cwid + 6) if len(chips) == 2 else cx0 + (CW - cwid) / 2
+                            chid, chy = nid(), cur + 64
                             nodes.append({"id": chid, "parent": cg["id"], "kind": "listener", "x": chx, "y": chy, "w": cwid, "h": CHIP_H, "label": lab, "lines": [],
                                           "acc": col, "solid": bool(li["proto"] == "HTTPS" and li.get("cert"))})
-                            edge(("n", chid), ("n", tid), "lis", chx + cwid / 2, chy + CHIP_H, cx0 + cw0 / 2, ty, color=col, mid=chy + CHIP_H + 12)
-                        tl.append({"id": tid, "cx": cx0 + cw0 / 2, "bottom": ty + TG_H, "g": g_, "name": c["name"], "col": col})
+                            edge(("n", chid), ("n", tid), "lis", chx + cwid / 2, chy + CHIP_H, cx0 + CW / 2, ty, color=col, mid=chy + CHIP_H + 11)
+                        tl.append({"id": tid, "cx": cx0 + CW / 2, "bottom": ty + TG_H, "g": g_, "name": c["name"], "col": col})
                     if hidden > 0:
-                        notes.append({"x": lx + 16, "y": cur + card_h - 4, "text": f"+ 대상 그룹 {hidden}개 더 있어요 (로드밸런서 탭)", "size": T_SUB, "color": MUTED})
+                        notes.append({"x": lx + 10, "y": cur + card_h - 3, "text": f"+ 대상 그룹 {hidden}개 더 있어요 (로드밸런서 탭)", "size": 10, "color": MUTED})
                     cards[lb["no"]], tgs_of[lb["no"]] = {"ref": ("g", cg["id"]), "cx": lx + lw / 2}, tl
-                    lx += lw + 24
+                    lx += lw + 20
                 if prev and prev["kind"] == "internet":
                     for lb in arg:
                         if lb["network"] == "PUBLIC":
@@ -340,10 +337,10 @@ def layout(inv, name):
             notes.append({"x": BX + 6, "y": cur + 16, "text": "이 VPC에는 요청 경로(WEB·APP·DB)에 속한 서버가 없어요", "size": 13, "color": MUTED})
             cur += 40
         else:
-            cur += 8 - GUT
+            cur += 6 - GUT
 
         strips = [(k, tiers[k]) for k in side]
-        ext = [(n["name"], f"NAT · {n['ip'] or ''}") for n in nats]
+        ext = [(n["name"], f"NAT Gateway · {n['ip'] or ''}") for n in nats]
         seen = set()
         for rt in inv.get("rtables", []):
             if rt["vpc"] != vpc["no"]:
@@ -353,9 +350,9 @@ def layout(inv, name):
                     seen.add((r["target"], r["dest"]))
                     ext.append((r["target"] or r["type"], f"{r['type']} · {r['dest']}"))
         if strips or ext:
-            cur += 24
-            notes.append({"x": BX, "y": cur + 12, "text": "요청 경로 밖", "size": T_NAME, "color": MUTED, "rule": True, "bold": True})
-            cur += 32
+            cur += 18
+            notes.append({"x": BX + 2, "y": cur + 12, "text": "요청 경로 밖", "size": 13, "color": MUTED, "rule": True, "bold": True})
+            cur += 30
         for k, all_items in strips:
             items = all_items[:MAX_NODES]
             title, desc, bg, acc = TIERS[k]
@@ -370,18 +367,18 @@ def layout(inv, name):
                 server_node(g["id"], BX + GPAD + (i % cols) * (cw + GAPX), cur + HEAD + (i // cols) * (nh + GAPY), cw, s, band, acc, "server", tagged)
             if more:
                 notes.append({"x": BX + GPAD, "y": cur + h - 8, "text": f"+ {len(all_items) - MAX_NODES}대 더 있어요 (서버 탭에서 확인)", "size": 12, "color": MUTED})
-            cur += h + 24
+            cur += h + 16
         if ext:
             cols, cw = grid()
-            h = HEAD + ceil(len(ext) / cols) * (EXT_H + GAPY) - GAPY + GPAD
-            g = {"id": gid(), "parent": vg["id"], "kind": "tier", "x": BX, "y": cur, "w": BW, "h": h, "label": "외부 연결", "sub": "NAT · VPN", "acc": EXT_ACCENT, "fill": BOX_BG}
+            h = HEAD + ceil(len(ext) / cols) * (NH - 20 + GAPY) - GAPY + GPAD
+            g = {"id": gid(), "parent": vg["id"], "kind": "tier", "x": BX, "y": cur, "w": BW, "h": h, "label": "외부 연결", "sub": "NAT · VPN", "acc": EXT_ACCENT, "fill": "#fbf8ec"}
             groups.append(g)
             for i, (n, d) in enumerate(ext):
-                nodes.append({"id": nid(), "parent": g["id"], "kind": "nat", "x": BX + GPAD + (i % cols) * (cw + GAPX), "y": cur + HEAD + (i // cols) * (EXT_H + GAPY),
-                              "w": cw, "h": EXT_H, "label": n, "lines": [d], "acc": EXT_ACCENT})
-            cur += h + 24
-        vg["h"] = cur + 8 - top
-        y = vg["y"] + vg["h"] + 32
+                nodes.append({"id": nid(), "parent": g["id"], "kind": "nat", "x": BX + GPAD + (i % cols) * (cw + GAPX), "y": cur + HEAD + (i // cols) * (NH - 20 + GAPY),
+                              "w": cw, "h": NH - 20, "label": n, "lines": [d], "acc": EXT_ACCENT})
+            cur += h + 16
+        vg["h"] = cur + 4 - top
+        y = vg["y"] + vg["h"] + 28
 
     tot = sum(s["size_gb"] or 0 for s in inv["storages"])
     footer = (f"서버 {len(inv['servers'])}대 · 블록 스토리지 {len(inv['storages'])}개 {tot / 1024:.1f}TB · 스냅샷 {len(inv['snapshots'])}개 · "
@@ -403,7 +400,7 @@ GLYPHS = {   # white glyphs, 48x48, drawn on a coloured rounded square
 
 
 def _icon(kind, x, y, color, opacity=1):
-    return (f'<g opacity="{opacity}"><rect x="{x}" y="{y}" width="{ICON}" height="{ICON}" rx="4" fill="{color}"/>'
+    return (f'<g opacity="{opacity}"><rect x="{x}" y="{y}" width="{ICON}" height="{ICON}" rx="5" fill="{color}"/>'
             f'<g transform="translate({x} {y})">{GLYPHS[kind]}</g></g>')
 
 
@@ -414,101 +411,111 @@ def _txt(x, y, s, size=12, color=INK, weight="400", anchor="middle", maxw=None):
 
 def draw(inv, name):
     sc = layout(inv, name)
+    H = sc["H"]
     out = []
-    for g in sc["groups"]:            # parents come first
+    # groups: parents first (VPC, then tiers)
+    for g in sc["groups"]:
         if g["kind"] == "vpc":
-            out.append(f'<rect x="{g["x"]}" y="{g["y"]}" width="{g["w"]}" height="{g["h"]}" fill="#fff" stroke="{g["acc"]}" stroke-width="1.5"/>'
-                       f'<rect x="{g["x"]}" y="{g["y"]}" width="32" height="32" fill="{ICON_C}"/>'
-                       f'<path d="M9 22a5.5 5.5 0 0 1 1-10.5 7.5 7.5 0 0 1 14 2 4.5 4.5 0 0 1 0 8.5z" transform="translate({g["x"]} {g["y"] + 1})" fill="none" stroke="#fff" stroke-width="1.8"/>'
-                       + _txt(g["x"] + 44, g["y"] + 21, g["label"], 16, INK, "700", "start")
-                       + _txt(g["x"] + 52 + tw(g["label"], 16), g["y"] + 21, g["sub"], T_SUB, MUTED, "400", "start"))
+            out.append(f'<rect x="{g["x"]}" y="{g["y"]}" width="{g["w"]}" height="{g["h"]}" fill="#fff" fill-opacity=".7" stroke="{g["acc"]}" stroke-width="1.6"/>'
+                       f'<rect x="{g["x"]}" y="{g["y"]}" width="34" height="34" fill="{g["acc"]}"/>'
+                       f'<path d="M10 24a6 6 0 0 1 1-11 8 8 0 0 1 15 2 5 5 0 0 1 0 9z" transform="translate({g["x"] + 3} {g["y"] + 3}) scale(.95)" fill="none" stroke="#fff" stroke-width="2"/>'
+                       + _txt(g["x"] + 46, g["y"] + 22, g["label"], 17, INK, "700", "start") + _txt(g["x"] + 54 + tw(g["label"], 17), g["y"] + 22, g["sub"], 12, MUTED, "400", "start"))
         elif g["kind"] == "lbcard":
-            out.append(f'<rect x="{g["x"]:.1f}" y="{g["y"]}" width="{g["w"]:.1f}" height="{g["h"]}" fill="#fff" stroke="{BOX_C}" stroke-width="1"/>')
+            out.append(f'<rect x="{g["x"]:.1f}" y="{g["y"]}" width="{g["w"]:.1f}" height="{g["h"]}" rx="4" fill="#fff" stroke="{g["acc"]}" stroke-width="1.5"/>')
         else:
-            out.append(f'<rect x="{g["x"]}" y="{g["y"]}" width="{g["w"]}" height="{g["h"]}" fill="{g["fill"]}" stroke="{g["acc"]}" stroke-width="1" stroke-dasharray="6 4"/>'
-                       + _txt(g["x"] + 16, g["y"] + 24, g["label"], T_TITLE, INK, "700", "start")
-                       + (_txt(g["x"] + g["w"] - 16, g["y"] + 24, g["sub"], T_SUB, MUTED, "400", "end") if g.get("sub") else ""))
+            out.append(f'<rect x="{g["x"]}" y="{g["y"]}" width="{g["w"]}" height="{g["h"]}" fill="{g["fill"]}" fill-opacity=".75" stroke="{g["acc"]}" stroke-width="1.2" stroke-dasharray="6 4"/>'
+                       + _txt(g["x"] + 12, g["y"] + 23, g["label"], 14, g["acc"], "700", "start")
+                       + (_txt(g["x"] + g["w"] - 12, g["y"] + 23, g["sub"], 11.5, MUTED, "400", "end") if g.get("sub") else ""))
     for m in sc["memos"]:
         x, y, w, h_ = m["x"], m["y"], m["w"], m["h"]
-        out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h_}" fill="#f5f6f7" stroke="#c5ccd1" stroke-width="1"/>'
-                   + _txt(x + 16, y + 24, "접속 흐름 (API 확인)", T_SUB, MUTED, "700", "start")
-                   + "".join(_txt(x + 16, y + 44 + i * 16, ln, T_SUB, INK, "400", "start", w - 32) for i, ln in enumerate(m["lines"])))
+        out.append(f'<path d="M{x} {y}H{x + w - 14}L{x + w} {y + 14}V{y + h_}H{x}z" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2"/><path d="M{x + w - 14} {y}V{y + 14}H{x + w}" fill="#fbe7a1" stroke="#d6b656" stroke-width="1.2"/>'
+                   + _txt(x + 10, y + 16, "접속 흐름 (API 확인)", 11, "#7a5f12", "700", "start")
+                   + "".join(_txt(x + 10, y + 32 + i * 16, ln, 10.5, INK, "400", "start", w - 22) for i, ln in enumerate(m["lines"])))
     for n in sc["notes"]:
         if n.get("rule"):
-            out.append(f'<path d="M{n["x"] + tw(n["text"], n["size"]) + 12} {n["y"] - 4} H{BX + BW}" stroke="#d5dadd" stroke-width="1"/>')
+            out.append(f'<path d="M{n["x"] + tw(n["text"], n["size"]) + 10} {n["y"] - 4} H{BX + BW}" stroke="#c7c7c7" stroke-width="1"/>')
         out.append(_txt(n["x"], n["y"], n["text"], n["size"], n["color"], "700" if n.get("bold") else "400", "start"))
-    arrows, used = [], {EDGE_C, BLUE}
+    # arrows under the nodes
+    arrows, used = [], {"#333333", "#8a8a8a", BLUE}
     for e in sc["edges"]:
-        col = e.get("color") or {"lb": BLUE, "flow": EDGE_C, "internet": BLUE}[e["kind"]]
+        col = e.get("color") or {"lb": "#333333", "flow": "#8a8a8a", "internet": BLUE}[e["kind"]]
         used.add(col)
+        mk = "m" + col[1:]
         dash = ' stroke-dasharray="6 4"' if e["kind"] == "flow" else ""
         d = f'M{e["x1"]:.1f} {e["y1"]:.1f} V{e["y2"]:.1f}' if abs(e["x1"] - e["x2"]) < 1 else f'M{e["x1"]:.1f} {e["y1"]:.1f} V{e["mid"]:.1f} H{e["x2"]:.1f} V{e["y2"]:.1f}'
-        arrows.append(f'<path d="{d}" fill="none" stroke="{col}" stroke-width="1.5"{dash} marker-end="url(#m{col[1:]})"/>')
+        arrows.append(f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{1.8 if e["kind"] in ("tg", "lis") else 1.6}"{dash} marker-end="url(#{mk})"/>')
         if e["label"]:
-            lw, ly = tw(e["label"], T_SUB) + 12, (e["y1"] + e["y2"]) / 2
-            arrows.append(f'<rect x="{e["x2"] + 8:.1f}" y="{ly - 9:.1f}" width="{lw:.1f}" height="18" fill="#fff" stroke="#c5ccd1" stroke-width="1"/>'
-                          + _txt(e["x2"] + 14, ly + 4, e["label"], T_SUB, INK, "600", "start"))
+            lw, ly = tw(e["label"], 11.5) + 10, (e["y1"] + e["y2"]) / 2
+            arrows.append(f'<rect x="{e["x2"] + 6:.1f}" y="{ly - 9:.1f}" width="{lw:.1f}" height="18" fill="#fff" stroke="#c7c7c7" stroke-width=".8"/>'
+                          + _txt(e["x2"] + 11, ly + 4, e["label"], 11.5, INK, "700", "start"))
     nodes = []
     for n in sc["nodes"]:
         x, y, w = n["x"], n["y"], n["w"]
         if n["kind"] == "internet":
-            nodes.append(f'<path d="M{x + 20} {y + 46}a14 14 0 0 1-2-27 18 18 0 0 1 34-4 15 15 0 0 1 20 13 11 11 0 0 1-4 18z" fill="#fff" stroke="{BLUE}" stroke-width="1.5"/>'
-                         + _txt(x + w / 2 - 2, y + 36, "인터넷", T_NAME, BLUE, "700"))
+            nodes.append(f'<path d="M{x + 22} {y + 46}a14 14 0 0 1-2-27 18 18 0 0 1 34-4 15 15 0 0 1 20 13 11 11 0 0 1-4 18z" transform="translate(-2 0)" fill="#e8f0fe" stroke="{BLUE}" stroke-width="1.6"/>'
+                         + _txt(x + w / 2, y + 36, "인터넷", 13, BLUE, "700"))
         elif n["kind"] == "lb":
-            tx, tmax = x + ICON + 16, w - ICON - 16
-            nodes.append(_icon("lb", x, y, ICON_C) + _txt(tx, y + 18, n["label"], T_NAME, INK, "700", "start", tmax)
-                         + _txt(tx, y + 34, n["lines"][0], T_SUB, MUTED, "400", "start", tmax)
-                         + _txt(tx, y + 48, n["lines"][1], T_SUB, MUTED, "400", "start", tmax))
+            nodes.append(_icon("lb", x, y, n["acc"]) + _txt(x + ICON + 10, y + 15, n["label"], 13, INK, "700", "start", w - ICON - 14)
+                         + _txt(x + ICON + 10, y + 30, n["lines"][0], 11, MUTED, "400", "start", w - ICON - 14)
+                         + _txt(x + ICON + 10, y + 45, n["lines"][1], 11, n["acc"], "700", "start", w - ICON - 14))
         elif n["kind"] == "listener":
             solid = n.get("solid")
-            nodes.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{n["h"]}" rx="{n["h"] / 2:.0f}" fill="{n["acc"] if solid else "#fff"}" stroke="{n["acc"]}" stroke-width="1.5"/>'
-                         + _txt(x + w / 2, y + 16, n["label"], T_SUB, "#fff" if solid else INK, "600", "middle", w - 8))
+            nodes.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{n["h"]}" rx="11" fill="{n["acc"] if solid else "#fff"}" stroke="{n["acc"]}" stroke-width="1.6"/>'
+                         + _txt(x + w / 2, y + 15, n["label"], 10.5, "#fff" if solid else INK, "700", "middle", w - 6))
         elif n["kind"] == "tg":
             miss = n.get("missing")
-            nodes.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{n["h"]}" fill="#fff" stroke="{n["acc"]}" stroke-width="1.5"{" stroke-dasharray=" + chr(34) + "4 3" + chr(34) if miss else ""}/>'
-                         + _txt(x + w / 2, y + 17, n["label"], T_NAME, n["acc"] if miss else INK, "700", "middle", w - 16)
-                         + _txt(x + w / 2, y + 32, n["lines"][0], T_SUB, MUTED, "400", "middle", w - 16))
+            dash_tg = ' stroke-dasharray="4 3"' if miss else ""
+            nodes.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{n["h"]}" rx="3" fill="{n["acc"]}" fill-opacity=".12" stroke="{n["acc"]}" stroke-width="1.8"{dash_tg}/>'
+                         + _txt(x + w / 2, y + 16, n["label"], 11.5, n["acc"] if miss else INK, "700", "middle", w - 8)
+                         + _txt(x + w / 2, y + 31, n["lines"][0], 10, MUTED, "400", "middle", w - 8))
         elif n["kind"] == "nat":
             ix = x + (w - ICON) / 2
-            nodes.append(_icon("nat", ix, y + 8, ICON_C) + _txt(x + w / 2, y + 76, n["label"], T_NAME, INK, "700", "middle", w - 16)
-                         + "".join(_txt(x + w / 2, y + 92 + i * 14, s, T_SUB, MUTED, "400", "middle", w - 16) for i, s in enumerate(n["lines"])))
+            nodes.append(_icon("nat", ix, y + 4, n["acc"]) + _txt(x + w / 2, y + 74, n["label"], 12.5, INK, "700", "middle", w - 8)
+                         + "".join(_txt(x + w / 2, y + 90 + i * 14, s, 11, MUTED, "400", "middle", w - 8) for i, s in enumerate(n["lines"])))
         else:
-            ix, iy = x + (w - ICON) / 2, y + 8
+            ix, iy = x + (w - ICON) / 2, y + 4
             op = .4 if n["stopped"] else 1
-            mx = w - 16
-            nodes.append(_icon(n["kind"], ix, iy, ICON_C, op)
-                         + f'<circle cx="{ix + ICON:.1f}" cy="{iy}" r="6" fill="{STATE[n["state"]]}" stroke="#fff" stroke-width="2"/>'
-                         + _txt(x + w / 2, y + 76, n["label"], T_NAME, INK if not n["stopped"] else MUTED, "700", "middle", mx)
-                         + _txt(x + w / 2, y + 90, n["lines"][0], T_SUB, MUTED, "400", "middle", mx)
-                         + _txt(x + w / 2, y + 104, n["lines"][1], T_SUB, MUTED, "400", "middle", mx)
-                         + _txt(x + w / 2, y + 118, n["badge"], T_SUB, STATE[n["state"]], "700", "middle", mx))
-            row = 118 + PUB_H
-            if n.get("pubslot"):
-                if n.get("public_ip"):
-                    nodes.append(_txt(x + w / 2, y + row, f"공인 IP {n['public_ip']}", T_SUB, BLUE, "600", "middle", mx))
-                row += PUB_H
+            cap = (_txt(x + w / 2, y + 70, n["label"], 12.5, INK if not n["stopped"] else MUTED, "700", "middle", w - 6)
+                   + _txt(x + w / 2, y + 84, n["lines"][0], 10.5, MUTED, "400", "middle", w - 6)
+                   + _txt(x + w / 2, y + 98, n["lines"][1], 10.5, MUTED, "400", "middle", w - 6))
             if n.get("tag"):
-                nodes.append(_txt(x + w / 2, y + (row if n.get("pubslot") else 118 + PUB_H), f"타깃 · {n['tag'][0]}", T_SUB, BLUE, "600", "middle", mx))
+                nodes.append(f'<rect x="{ix - 3:.1f}" y="{iy - 3}" width="{ICON + 6}" height="{ICON + 6}" rx="7" fill="none" stroke="{n["tag"][1]}" stroke-width="2.6"/>')
+            nodes.append(_icon(n["kind"], ix, iy, n["acc"], op)
+                         + f'<circle cx="{ix + ICON - 2:.1f}" cy="{iy + 2}" r="6.5" fill="{STATE[n["state"]]}" stroke="#fff" stroke-width="1.6"/>' + cap)
+            # badge line sits under the spec lines; public IP under the badge
+            by = y + 113
+            nodes.append(_txt(x + w / 2, by, n["badge"], 11, STATE[n["state"]], "700", "middle", w - 6))
+            if n.get("public_ip"):
+                nodes.append(_txt(x + w / 2, by + PUB_H, f"공인 IP {n['public_ip']}", 10.5, BLUE, "700", "middle", w - 6))
+            if n.get("tag"):
+                nodes.append(_txt(x + w / 2, by + PUB_H * (2 if n.get("pubslot") else 1), f"타깃 · {n['tag'][0]}", 10.5, n["tag"][1], "700", "middle", w - 6))
 
+    # legend (draw.io style box) + footer
     fy = sc["footer_y"]
-    legend = [f'<rect x="{PAD}" y="{fy + 8}" width="{W - 2 * PAD}" height="40" fill="#fff" stroke="#c5ccd1" stroke-width="1"/>']
-    lx, ly = PAD + 16, fy + 32
+    legend = [f'<rect x="{PAD}" y="{fy + 10}" width="{W - 2 * PAD}" height="68" fill="#fff" stroke="#c7c7c7" stroke-width="1"/>']
+    lx = PAD + 14
     for state, lab in (("ok", "백업 7일 이내"), ("warn", "90일 이내"), ("bad", "90일 초과·없음")):
-        legend.append(f'<circle cx="{lx + 6}" cy="{ly - 4}" r="6" fill="{STATE[state]}"/>' + _txt(lx + 20, ly, lab, T_SUB, SOFT, "400", "start"))
-        lx += 36 + tw(lab, T_SUB)
+        legend.append(f'<circle cx="{lx + 6}" cy="{fy + 31}" r="6" fill="{STATE[state]}"/>' + _txt(lx + 18, fy + 35, lab, 12, SOFT, "400", "start"))
+        lx += 30 + tw(lab, 12)
     lx += 16
-    for col, dash, lab in ((BLUE, "", "접속 흐름 (API 확인)"), (EDGE_C, ' stroke-dasharray="6 4"', "계층 간 흐름 (이름으로 추정)")):
-        legend.append(f'<path d="M{lx} {ly - 4} h32" stroke="{col}" stroke-width="1.5"{dash}/>' + _txt(lx + 40, ly, lab, T_SUB, SOFT, "400", "start"))
-        lx += 64 + tw(lab, T_SUB)
-    foot = _txt(PAD, fy - 8, sc["footer"], T_SUB, INK, "600", "start")
-    H = fy + 72
+    legend.append(f'<rect x="{lx}" y="{fy + 22}" width="62" height="18" rx="9" fill="{TGC[0]}" stroke="{TGC[0]}"/>' + _txt(lx + 31, fy + 35, "HTTPS 443", 10.5, "#fff", "700") + _txt(lx + 70, fy + 35, "리스너 (인증서 있는 HTTPS는 색 채움)", 12, SOFT, "400", "start"))
+    lx += 70 + tw("리스너 (인증서 있는 HTTPS는 색 채움)", 12) + 24
+    legend.append(f'<rect x="{lx}" y="{fy + 22}" width="62" height="18" rx="3" fill="{TGC[0]}" fill-opacity=".12" stroke="{TGC[0]}" stroke-width="1.8"/>' + _txt(lx + 70, fy + 35, "타깃 그룹", 12, SOFT, "400", "start"))
+    lx += 70 + tw("타깃 그룹", 12) + 24
+    legend.append(f'<rect x="{lx}" y="{fy + 21}" width="20" height="20" rx="5" fill="none" stroke="{TGC[0]}" stroke-width="2.6"/>' + _txt(lx + 28, fy + 35, "같은 색 테두리 = 그 타깃 그룹의 대상 서버", 12, SOFT, "400", "start"))
+    lx = PAD + 14
+    for col, dash, lab in ((TGC[0], "", "리스너 → 타깃 그룹 → 서버 (API 확인)"), ("#333333", "", "로드밸런서 → 서버 계층 (그룹 정보 없을 때)"), ("#8a8a8a", ' stroke-dasharray="6 4"', "계층 간 흐름 (이름으로 추정)"), (BLUE, "", "인터넷")):
+        legend.append(f'<path d="M{lx} {fy + 62} h30" stroke="{col}" stroke-width="1.8"{dash}/>' + _txt(lx + 38, fy + 66, lab, 12, SOFT, "400", "start"))
+        lx += 52 + tw(lab, 12)
+    foot = _txt(PAD, fy + 2, sc["footer"], 12.5, INK, "700", "start")
+    H = fy + 94
 
     def mk(i, c):
         return f'<marker id="{i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="{c}"/></marker>'
-    defs = ('<defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#eceff1" stroke-width=".7"/></pattern>'
+    defs = ('<defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#e4e4e4" stroke-width=".7"/></pattern>'
             + "".join(mk("m" + c[1:], c) for c in sorted(used)) + "</defs>")
     head = (f'<rect width="{W}" height="{H}" fill="#ffffff"/><rect width="{W}" height="{H}" fill="url(#grid)"/>'
-            + _txt(PAD, 40, sc["title"], 24, INK, "700", "start") + _txt(PAD, 64, sc["subtitle"], T_NAME, MUTED, "400", "start"))
+            + _txt(PAD, 40, sc["title"], 24, INK, "700", "start") + _txt(PAD, 64, sc["subtitle"], 12, MUTED, "400", "start"))
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="{FONT}">'
             + defs + head + "".join(out) + "".join(arrows) + "".join(nodes) + foot + "".join(legend) + "</svg>")
 
@@ -545,18 +552,18 @@ def to_drawio(inv, name):
     cell("sub", _html(sc["subtitle"]), "text;html=1;align=left;verticalAlign=middle;fontSize=11;fontColor=#666666;", None, PAD, 50, 1100, 22)
     for g in sc["groups"]:
         if g["kind"] == "vpc":
-            style = f"rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor={g['acc']};strokeWidth=1.5;verticalAlign=top;align=left;spacingLeft=44;spacingTop=6;fontSize=16;fontStyle=1;container=1;collapsible=0;recursiveResize=0;"
-            val = _html(g["label"]) + "&#160;&#160;" + f'&lt;font style=&quot;font-size:11px;font-weight:normal;color:#6b7780&quot;&gt;{_html(g["sub"])}&lt;/font&gt;'
+            style = f"rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor={g['acc']};strokeWidth=2;verticalAlign=top;align=left;spacingLeft=44;spacingTop=6;fontSize=15;fontStyle=1;container=1;collapsible=0;recursiveResize=0;"
+            val = _html(g["label"]) + "&#160;&#160;" + f'&lt;font style=&quot;font-size:11px;font-weight:normal;color:#666666&quot;&gt;{_html(g["sub"])}&lt;/font&gt;'
         elif g["kind"] == "lbcard":
-            cell(g["id"], "", f"rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor={g['acc']};strokeWidth=1;container=1;collapsible=0;recursiveResize=0;", g["parent"], g["x"], g["y"], g["w"], g["h"])
+            cell(g["id"], "", f"rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor={g['acc']};strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;", g["parent"], g["x"], g["y"], g["w"], g["h"])
             continue
         else:
-            style = f"rounded=0;whiteSpace=wrap;html=1;fillColor={g['fill']};strokeColor={g['acc']};dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=16;spacingTop=4;fontSize=14;fontStyle=1;fontColor=#212121;container=1;collapsible=0;recursiveResize=0;"
-            val = _html(g["label"]) + (f"&#160;&#160;" + f'&lt;font style=&quot;font-size:11px;font-weight:normal;color:#6b7780&quot;&gt;{_html(g["sub"])}&lt;/font&gt;' if g.get("sub") else "")
+            style = f"rounded=0;whiteSpace=wrap;html=1;fillColor={g['fill']};strokeColor={g['acc']};dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=10;spacingTop=2;fontSize=13;fontStyle=1;fontColor={g['acc']};container=1;collapsible=0;recursiveResize=0;"
+            val = _html(g["label"]) + (f"&#160;&#160;" + f'&lt;font style=&quot;font-size:11px;font-weight:normal;color:#666666&quot;&gt;{_html(g["sub"])}&lt;/font&gt;' if g.get("sub") else "")
         cell(g["id"], val, style, g["parent"], g["x"], g["y"], g["w"], g["h"])
     for m in sc["memos"]:
         cell(f"memo{next(_seq)}", "&lt;b&gt;접속 흐름 (API 확인)&lt;/b&gt;&lt;br&gt;" + "&lt;br&gt;".join(_html(ln) for ln in m["lines"]),
-             "shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;size=0;fillColor=#f5f6f7;strokeColor=#c5ccd1;align=left;verticalAlign=top;spacingLeft=8;fontSize=11;",
+             "shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;size=14;fillColor=#fff2cc;strokeColor=#d6b656;align=left;verticalAlign=top;spacingLeft=6;fontSize=11;",
              m["parent"], m["x"], m["y"], m["w"], m["h"])
     for n in sc["nodes"]:
         x, y, w = n["x"], n["y"], n["w"]
@@ -572,18 +579,18 @@ def to_drawio(inv, name):
         if n["kind"] == "internet":
             cell(n["id"], _html("인터넷"), f"ellipse;shape=cloud;whiteSpace=wrap;html=1;fillColor=#e8f0fe;strokeColor={BLUE};fontColor={BLUE};fontStyle=1;", n["parent"], x, y, 90, 56)
             continue
-        base = f"sketch=0;outlineConnect=0;gradientColor=none;fillColor={ICON_C};strokeColor=#ffffff;dashed=0;aspect=fixed;html=1;fontSize=11;fontColor=#222222;shape=mxgraph.aws4.resourceIcon;resIcon={RES[n['kind']]};"
+        base = f"sketch=0;outlineConnect=0;gradientColor=none;fillColor={n['acc']};strokeColor=#ffffff;dashed=0;aspect=fixed;html=1;fontSize=11;fontColor=#222222;shape=mxgraph.aws4.resourceIcon;resIcon={RES[n['kind']]};"
         if n["kind"] == "lb":
             val = "&lt;b&gt;" + _html(n["label"]) + "&lt;/b&gt;&lt;br&gt;" + "&lt;br&gt;".join(_html(s) for s in n["lines"])
             cell(n["id"], val, base + "verticalLabelPosition=middle;labelPosition=right;align=left;verticalAlign=middle;spacingLeft=6;", n["parent"], x, y, ICON, ICON)
         else:
-            parts = ["&lt;b&gt;" + _html(n["label"]) + "&lt;/b&gt;"] + [f'&lt;font color=&quot;#6b7780&quot;&gt;{_html(s)}&lt;/font&gt;' for s in n["lines"]]
+            parts = ["&lt;b&gt;" + _html(n["label"]) + "&lt;/b&gt;"] + [f'&lt;font color=&quot;#666666&quot;&gt;{_html(s)}&lt;/font&gt;' for s in n["lines"]]
             if n["kind"] != "nat":
                 parts.append(f'&lt;font color=&quot;{STATE[n["state"]]}&quot;&gt;&lt;b&gt;{_html(n["badge"])}&lt;/b&gt;&lt;/font&gt;')
                 if n.get("public_ip"):
                     parts.append(f'&lt;font color=&quot;{BLUE}&quot;&gt;{_html("공인 IP " + n["public_ip"])}&lt;/font&gt;')
                 if n.get("tag"):
-                    parts.append(f'&lt;font color=&quot;{BLUE}&quot;&gt;&lt;b&gt;{_html("타깃 · " + n["tag"][0])}&lt;/b&gt;&lt;/font&gt;')
+                    parts.append(f'&lt;font color=&quot;{n["tag"][1]}&quot;&gt;&lt;b&gt;{_html("타깃 · " + n["tag"][0])}&lt;/b&gt;&lt;/font&gt;')
             cell(n["id"], "&lt;br&gt;".join(parts), base + "verticalLabelPosition=bottom;verticalAlign=top;align=center;" + ("opacity=40;" if n.get("stopped") else ""),
                  n["parent"], x + (w - ICON) / 2, y + 4, ICON, ICON)
     for note in sc["notes"]:
@@ -591,7 +598,7 @@ def to_drawio(inv, name):
              None, note["x"], note["y"] - 14, 500, 20)
     cell("footer", _html(sc["footer"]), "text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=1;", None, PAD, sc["footer_y"] - 10, 1100, 22)
     for i, e in enumerate(sc["edges"], 1):
-        col = e.get("color") or {"lb": BLUE, "flow": EDGE_C, "internet": BLUE}[e["kind"]]
+        col = e.get("color") or {"lb": "#333333", "flow": "#8a8a8a", "internet": BLUE}[e["kind"]]
         src, dst = e["src"], e["dst"]
         ex = ey = ""
         if src[0] == "g":
@@ -604,7 +611,7 @@ def to_drawio(inv, name):
             ey = f"entryX={(e['x2'] - g['x']) / g['w']:.3f};entryY=0;entryDx=0;entryDy=0;"
         else:
             ey = "entryX=0.5;entryY=0;entryDx=0;entryDy=0;"
-        style = (f"edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor={col};fontSize=11;fontStyle=0;labelBackgroundColor=#ffffff;"
+        style = (f"edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor={col};fontSize=11;fontStyle=1;labelBackgroundColor=#ffffff;"
                  + ("dashed=1;" if e["kind"] == "flow" else "") + ex + ey)
         cells.append(f'<mxCell id="e{i}" value="{_html(e["label"] or "")}" style="{style}" edge="1" parent="1" source="{src[1]}" target="{dst[1]}"><mxGeometry relative="1" as="geometry"/></mxCell>')
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
