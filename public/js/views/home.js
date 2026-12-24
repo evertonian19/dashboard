@@ -292,12 +292,14 @@ function mountHome() {
     closeIconPop();
     const { folders, links } = fav;
     const loose = links.filter((l) => !l.folder_id);
-    const list = [...folders.map((f) => ({ id: f.id, name: f.name, own: true })), ...(loose.length ? [{ id: NONE, name: '미분류', own: false }] : [])];
+    const frank = new Map(lsGet('folder-order', []).map((id, i) => [id, i]));
+    const ordered = folders.map((f, i) => [f, frank.has(f.id) ? frank.get(f.id) : 1e9 + i]).sort((a, b) => a[1] - b[1]).map(([f]) => f);
+    const list = [...ordered.map((f) => ({ id: f.id, name: f.name, own: true })), ...(loose.length ? [{ id: NONE, name: '미분류', own: false }] : [])];
     if (!list.some((f) => f.id === curFolder)) curFolder = list.length ? list[0].id : '';
     lsSet('link-folder', curFolder);
     const cnt = $('#linkCount'); if (cnt) cnt.textContent = links.length ? `${links.length}개` : '';
     $('#favFolders').innerHTML = list.map((f) => `
-      <div class="fav-folder${f.id === curFolder ? ' is-on' : ''}" data-f="${f.id}">
+      <div class="fav-folder${f.id === curFolder ? ' is-on' : ''}" data-f="${f.id}"${f.own ? ' draggable="true"' : ''}>
         <button class="fav-folder-btn" type="button" data-folder="${f.id}" title="${esc(f.name)}" ${f.id === curFolder ? 'aria-current="true"' : ''}>${icon('folder')}<span class="fav-folder-name">${esc(f.name)}</span></button>
         <span class="fav-folder-side"><span class="fav-folder-n" data-folder="${f.id}">${links.filter((l) => inFolder(l, f.id)).length}</span>${f.own ? `<span class="fav-folder-tools"><button class="icon-btn icon-btn-sm" type="button" data-folder-edit="${f.id}" aria-label="${esc(f.name)} 이름 바꾸기" title="이름 바꾸기">${icon('edit')}</button><button class="icon-btn icon-btn-sm" type="button" data-folder-del="${f.id}" aria-label="${esc(f.name)} 폴더 삭제" title="폴더 삭제">${icon('close')}</button></span>` : ''}</span>
       </div>`).join('') + `<button class="fav-folder-add" type="button" id="folderAdd">${icon('plus')} 폴더</button>`;
@@ -353,7 +355,34 @@ function mountHome() {
     dragTile = null;
     lsSet('link-order', [...new Set([...ids, ...lsGet('link-order', [])])]);
   });
+  // 폴더(고객사): 끌어서 순서 변경. 순서는 사이트 순서처럼 이 브라우저에 저장하고, 미분류는 항상 맨 뒤에 둔다
+  let dragFolder = null;
+  foldersBox.addEventListener('dragstart', (e) => {
+    const f = e.target.closest('.fav-folder');
+    if (!f || f.dataset.f === NONE || e.target.closest('input')) return;
+    dragFolder = f;
+    f.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', f.dataset.f); } catch (err) { /* 무시 */ }
+  });
+  foldersBox.addEventListener('dragend', () => {
+    if (!dragFolder) return;
+    dragFolder.classList.remove('dragging');
+    lsSet('folder-order', [...foldersBox.querySelectorAll('.fav-folder')].map((n) => n.dataset.f).filter((id) => id !== NONE));
+    dragFolder = null;
+  });
   foldersBox.addEventListener('dragover', (e) => {
+    if (dragFolder) {
+      e.preventDefault();
+      const over = e.target.closest('.fav-folder');
+      if (!over || over === dragFolder || over.dataset.f === NONE) return;
+      const r = over.getBoundingClientRect();
+      const row = getComputedStyle(foldersBox).flexDirection === 'row';   // 좁은 화면에서는 가로 배치
+      const after = row ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2;
+      const ref = after ? over.nextSibling : over;
+      if (ref !== dragFolder) foldersBox.insertBefore(dragFolder, ref);
+      return;
+    }
     const f = e.target.closest('.fav-folder');
     if (!dragTile || !f) return;
     e.preventDefault();
@@ -362,6 +391,7 @@ function mountHome() {
   });
   foldersBox.addEventListener('dragleave', (e) => { const f = e.target.closest('.fav-folder'); if (f && !f.contains(e.relatedTarget)) f.classList.remove('drop-over'); });
   foldersBox.addEventListener('drop', async (e) => {
+    if (dragFolder) { e.preventDefault(); return; }
     const f = e.target.closest('.fav-folder');
     if (!dragTile || !f) return;
     e.preventDefault();
@@ -404,6 +434,7 @@ function mountHome() {
         try { await api(`/link-folders/${f.id}`, jsonBody({ name })); await loadLinks(); }
         catch (err) { toast(err.message, true); renderLinks(); }
       });
+      row.draggable = false;   // 이름을 고치는 동안에는 글자 선택이 끌기로 바뀌지 않게
       row.replaceChildren(input); input.focus(); input.select();
       return;
     }

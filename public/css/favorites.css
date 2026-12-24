@@ -47,6 +47,8 @@
 .fav-folder { position: relative; display: flex; align-items: center; gap: 2px; border-radius: 11px; border: 1px solid transparent; transition: background .15s, border-color .15s; }
 .fav-folder:hover { background: rgba(167, 139, 250, .1); }
 .fav-folder.is-on { background: linear-gradient(135deg, #7C3AED, #5B3FD0); border-color: rgba(196, 181, 253, .45); box-shadow: 0 8px 18px -10px rgba(124, 58, 237, .9); }
+.fav-folder[draggable="true"] { cursor: grab; }
+.fav-folder.dragging { opacity: .45; outline: 2px dashed var(--blue-glow); outline-offset: -2px; cursor: grabbing; }
 .fav-folder.drop-over { border-color: #C4B5FD; background: rgba(167, 139, 250, .25); outline: 2px dashed #C4B5FD; outline-offset: -2px; }
 .fav-folder-btn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 10px 12px; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 700; text-align: left; cursor: pointer; border-radius: 11px; }
 .fav-folder.is-on .fav-folder-btn { color: #fff; }

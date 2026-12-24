@@ -5,7 +5,7 @@ import { config } from './core/state.js';
 import { applyMenuNames } from './shell/nav.js';
 import { show } from './shell/router.js';
 import { watchMail } from './views/mail.js';
-import './shell/menus.js?v=2';
+import './shell/menus.js?v=3';
 import './shell/layout.js';
 import './shell/statusbar.js';
 import './shell/theme.js';

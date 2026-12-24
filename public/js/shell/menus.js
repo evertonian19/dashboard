@@ -6,7 +6,7 @@ import { mountCustomers, renderCustomers } from '../views/customers.js?v=2';
 import { mountDiagrams, renderDiagrams } from '../views/diagrams.js';
 import { mountDocuments, renderDocuments } from '../views/documents.js';
 import { mountHistory, renderHistory } from '../views/history.js';
-import { mountHome, renderHome } from '../views/home.js';
+import { mountHome, renderHome } from '../views/home.js?v=2';
 import { mountMail, renderMail } from '../views/mail.js';
 import { mountSettings, renderSettings } from '../views/settings.js';
 import { mountTodos, renderTodos } from '../views/todos.js';
