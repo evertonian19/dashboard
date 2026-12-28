@@ -1,6 +1,6 @@
 // 메뉴에 화면 연결
 import { MENUS } from '../core/registry.js';
-import { mountBoard, renderBoard } from '../views/board.js';
+import { mountBoard, renderBoard } from '../views/board.js?v=2';
 import { mountCloud, renderCloud } from '../views/cloud.js?v=2';
 import { mountCustomers, renderCustomers } from '../views/customers.js?v=2';
 import { mountDiagrams, renderDiagrams } from '../views/diagrams.js';

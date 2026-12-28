@@ -154,11 +154,11 @@ async function boardWrite(root, menu, editId) {
     </header>
     <form class="card" id="postForm">
       <div class="write-top">
-        <input class="field" id="postCat" type="text" list="catOptions" maxlength="30" placeholder="카테고리 (선택)" aria-label="카테고리" autocomplete="off">
-        <datalist id="catOptions"></datalist>
+        <input class="field" id="postCat" type="text" maxlength="30" placeholder="카테고리 (선택)" aria-label="카테고리" autocomplete="off">
         <input class="field title-field" id="postTitle" type="text" maxlength="200" placeholder="제목" aria-label="제목" autocomplete="off">
       </div>
-      <p class="card-note write-note">카테고리는 목록에서 고르거나 새 이름을 적으면 새로 만들어져요. 비워 두면 미분류로 등록됩니다.</p>
+      <div class="cat-picker" id="catPicker" role="group" aria-label="카테고리 선택"></div>
+      <p class="card-note write-note">라벨을 눌러 고르거나 새 이름을 입력하세요. 비워 두면 미분류로 등록됩니다.</p>
       <div class="draft-banner" id="draftBanner" hidden></div>
       <div class="editor">
         <div class="toolbar" id="toolbar" role="toolbar" aria-label="글자 서식">
@@ -191,10 +191,24 @@ async function boardWrite(root, menu, editId) {
       </div>
     </form>`;
 
+  const catInput = $('#postCat');
+  const picker = $('#catPicker');
+  const syncPicker = () => {
+    const v = catInput.value.trim();
+    picker.querySelectorAll('.cat-pick').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.name === v)));
+  };
   api('/categories').then(({ categories }) => {
-    const list = $('#catOptions');
-    if (list) list.innerHTML = categories.map((c) => `<option value="${esc(c.name)}"></option>`).join('');
+    picker.innerHTML = categories.map((c) => `<button type="button" class="chip add cat-chip cat-pick" data-c="${avatarColor(c.name)}" data-name="${esc(c.name)}" aria-pressed="false">${esc(c.name)}</button>`).join('');
+    syncPicker();
   }).catch(() => {});
+  picker.addEventListener('click', (e) => {
+    const b = e.target.closest('.cat-pick');
+    if (!b) return;
+    catInput.value = b.getAttribute('aria-pressed') === 'true' ? '' : b.dataset.name;
+    syncPicker();
+    catInput.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  catInput.addEventListener('input', syncPicker);
 
   const body = $('#postBody');
   const exec = (cmd, arg) => document.execCommand(cmd, false, arg);

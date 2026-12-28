@@ -6,7 +6,7 @@ body.zv-open { overflow: hidden; }
 .zv-stage { position: relative; flex: 1; overflow: hidden; cursor: grab; touch-action: none; user-select: none; }
 .zv-stage.grab { cursor: grabbing; }
 .zv-img { position: absolute; left: 50%; top: 50%; max-width: none; transform-origin: center; background: #fff; box-shadow: 0 10px 50px rgba(0, 0, 0, .6); will-change: transform; image-rendering: auto; }
-.zv-bar { position: absolute; top: 14px; right: 14px; display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 12px; background: rgba(22, 33, 60, .88); border: 1px solid rgba(139, 172, 250, .3); color: #fff; box-shadow: 0 6px 24px rgba(0, 0, 0, .45); max-width: calc(100vw - 28px); }
+.zv-bar { position: absolute; top: 14px; right: 14px; display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 12px; background: rgba(22, 33, 60, .88); border: 1px solid rgba(116, 149, 227, .3); color: #fff; box-shadow: 0 6px 24px rgba(0, 0, 0, .45); max-width: calc(100vw - 28px); }
 .zv-title { max-width: 32vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; opacity: .85; padding: 0 6px; }
 .zv-bar button { min-width: 36px; height: 34px; padding: 0 10px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .1); color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
 .zv-bar button:hover { background: rgba(255, 255, 255, .22); }

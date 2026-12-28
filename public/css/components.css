@@ -18,8 +18,8 @@
   display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; align-items: end;
   padding: 36px; border-radius: var(--radius-lg); color: #fff;
   background:
-    radial-gradient(120% 140% at 100% 0%, rgba(91,127,232,.75), transparent 55%),
-    linear-gradient(135deg, #1F3FA8 0%, var(--navy-b) 62%, var(--navy-c) 100%);
+    radial-gradient(120% 140% at 100% 0%, rgba(81, 112, 203,.75), transparent 55%),
+    linear-gradient(135deg, #30468D 0%, var(--navy-b) 62%, var(--navy-c) 100%);
   box-shadow: 0 24px 48px -24px rgba(19, 40, 107, .65);
 }
 .hero::before, .hero::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; }
@@ -72,12 +72,12 @@ a.card:hover { transform: translateY(-4px); box-shadow: var(--shadow-pop); }
 /* 파일 종류 배지 */
 .ext-badge { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 13px; background: #7A8296; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: uppercase; }
 .ext-hwp, .ext-hwpx { background: #2A93DB; }
-.ext-doc, .ext-docx, .ext-rtf, .ext-odt { background: #2B579A; }
+.ext-doc, .ext-docx, .ext-rtf, .ext-odt { background: #385684; }
 .ext-ppt, .ext-pptx, .ext-odp { background: #C8492B; }
 .ext-xls, .ext-xlsx, .ext-csv, .ext-ods { background: #1F7A4B; }
 .ext-pdf { background: #BF3A30; }
 .ext-drawio, .ext-xml { background: #E08A1E; }
-.ext-png, .ext-jpg, .ext-jpeg, .ext-gif, .ext-webp, .ext-svg { background: #5A7FD6; }
+.ext-png, .ext-jpg, .ext-jpeg, .ext-gif, .ext-webp, .ext-svg { background: #5171BA; }
 
 /* 파일 끌어다 놓기 */
 .drop {

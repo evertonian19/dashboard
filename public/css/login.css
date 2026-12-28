@@ -22,20 +22,20 @@
 .lg-field input { width: 100%; box-sizing: border-box; height: 44px; padding: 0 14px; font: inherit; font-size: 15px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; outline: none; transition: border-color .15s, box-shadow .15s; }
 .lg-field input::placeholder { color: var(--ink-3); font-size: 14px; }
 .lg-field input:hover { border-color: color-mix(in srgb, var(--line) 50%, var(--ink-3)); }
-.lg-field input:focus { border-color: #1F4FD8; box-shadow: 0 0 0 3px color-mix(in srgb, #1F4FD8 18%, transparent); }
+.lg-field input:focus { border-color: #1E3F9E; box-shadow: 0 0 0 3px color-mix(in srgb, #1E3F9E 18%, transparent); }
 .lg-pw { position: relative; }
 .lg-pw input { padding-right: 46px; }
 .lg-eye { position: absolute; right: 4px; top: 4px; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--ink-3); cursor: pointer; }
 .lg-eye:hover { color: var(--ink); background: var(--zebra); }
-.lg-eye[aria-pressed="true"] { color: #1F4FD8; }
+.lg-eye[aria-pressed="true"] { color: #1E3F9E; }
 .lg-caps { margin: 0; font-size: 12.5px; color: var(--warn); }
 .lg-code { overflow: hidden; animation: lg-open .3s ease both; }
 .lg-error { margin: 0; padding: 10px 12px; border-radius: 6px; font-size: 13.5px; color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent); border-left: 3px solid var(--danger); }
 .lg-error.shake { animation: lg-shake .4s; }
-.lg-btn { position: relative; height: 44px; border: 0; border-radius: 8px; font: inherit; font-size: 15px; font-weight: 500; color: #fff; cursor: pointer; background: #1F4FD8; box-shadow: none; transition: background .15s, transform .12s; }
-.lg-btn:hover:not(:disabled) { background: #1A44BC; }
+.lg-btn { position: relative; height: 44px; border: 0; border-radius: 8px; font: inherit; font-size: 15px; font-weight: 500; color: #fff; cursor: pointer; background: linear-gradient(135deg, #2A4DB8, #1E3F9E 55%, #142C78); box-shadow: inset 0 1px 0 rgba(255,255,255,.16); transition: background .15s, transform .12s; }
+.lg-btn:hover:not(:disabled) { filter: brightness(1.1); }
 .lg-btn:active:not(:disabled) { transform: translateY(1px); }
-.lg-btn:focus-visible { outline: 3px solid color-mix(in srgb, #1F4FD8 40%, transparent); outline-offset: 2px; }
+.lg-btn:focus-visible { outline: 3px solid color-mix(in srgb, #1E3F9E 40%, transparent); outline-offset: 2px; }
 .lg-btn:disabled { cursor: progress; opacity: .7; }
 .lg-spin { display: none; position: absolute; right: 16px; top: 50%; width: 16px; height: 16px; margin-top: -8px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: lg-turn .7s linear infinite; }
 .lg-btn:disabled .lg-spin { display: block; }

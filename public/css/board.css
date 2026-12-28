@@ -19,11 +19,11 @@
 .post-body a.file-chip::before { content: attr(data-ext); display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 9px; background: #7A8296; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: uppercase; overflow: hidden; }
 .post-body a.file-chip::after { content: "내려받기"; margin-left: auto; padding-left: 14px; flex: none; color: var(--ink-3); font-size: 12px; font-weight: 500; }
 .post-body a.file-chip[data-ext="hwp"]::before, .post-body a.file-chip[data-ext="hwpx"]::before { background: #2A93DB; }
-.post-body a.file-chip[data-ext="doc"]::before, .post-body a.file-chip[data-ext="docx"]::before, .post-body a.file-chip[data-ext="rtf"]::before { background: #2B579A; }
+.post-body a.file-chip[data-ext="doc"]::before, .post-body a.file-chip[data-ext="docx"]::before, .post-body a.file-chip[data-ext="rtf"]::before { background: #385684; }
 .post-body a.file-chip[data-ext="ppt"]::before, .post-body a.file-chip[data-ext="pptx"]::before { background: #C8492B; }
 .post-body a.file-chip[data-ext="xls"]::before, .post-body a.file-chip[data-ext="xlsx"]::before, .post-body a.file-chip[data-ext="csv"]::before { background: #1F7A4B; }
 .post-body a.file-chip[data-ext="pdf"]::before { background: #BF3A30; }
-.post-body a.file-chip[data-ext="png"]::before, .post-body a.file-chip[data-ext="jpg"]::before, .post-body a.file-chip[data-ext="jpeg"]::before, .post-body a.file-chip[data-ext="gif"]::before, .post-body a.file-chip[data-ext="webp"]::before { background: #5A7FD6; }
+.post-body a.file-chip[data-ext="png"]::before, .post-body a.file-chip[data-ext="jpg"]::before, .post-body a.file-chip[data-ext="jpeg"]::before, .post-body a.file-chip[data-ext="gif"]::before, .post-body a.file-chip[data-ext="webp"]::before { background: #5171BA; }
 .post-body a.file-chip[data-ext="zip"]::before { background: #B8860B; }
 .editor-body a.file-chip { user-select: all; }
 .editor-body a.file-chip::after { content: "첨부"; }

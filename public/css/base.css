@@ -6,11 +6,12 @@
   --surface:      #FFFFFF;   /* 패널 */
   --line:         #D5DBE8;
 
-  --blue:         #1F4FD8;   /* 주 강조색 (로열블루) */
-  --blue-hover:   #1A44BC;
-  --blue-soft:    #E4EBFC;
-  --blue-glow:    #5B84F0;
-  --accent-text:  #1A44BC;
+  --blue:         #1E3F9E;   /* 주 강조색 (깊은 로열블루) */
+  --blue-hover:   #183585;
+  --blue-soft:    #E3E9F8;
+  --blue-glow:    #4D6BC9;
+  --accent-text:  #1E3F9E;
+  --blue-grad:    linear-gradient(135deg, #2A4DB8 0%, #1E3F9E 50%, #142C78 100%);
   --gold:         #C9A24A;
 
   --ink:          #0F1730;
@@ -23,7 +24,7 @@
   --panel-head:   #0A1E5C;   /* 패널 제목 띠 */
   --panel-head-ink: #E6ECFA;
   --topbar:  #FFFFFF;
-  --pill-bg:  rgba(31, 79, 216, .22);
+  --pill-bg:  rgba(30, 63, 158, .24);
   --pill-ink: #FFFFFF;
   --zebra:    rgba(15, 23, 48, .035);
 
@@ -50,11 +51,12 @@
   --paper-deep:   #0F1630;
   --surface:      #131A30;
   --line:         #243052;
-  --blue:         #4F7DEB;
-  --blue-hover:   #6B93F2;
-  --blue-soft:    #1A2850;
-  --blue-glow:    #8FB0FF;
-  --accent-text:  #A9C4FF;
+  --blue:         #3556C4;
+  --blue-hover:   #4967D6;
+  --blue-soft:    #18254F;
+  --blue-glow:    #6C86D8;
+  --accent-text:  #9DB2EE;
+  --blue-grad:    linear-gradient(135deg, #3E63D0 0%, #2C4AAE 50%, #1D3380 100%);
   --ink:          #E6ECFA;
   --ink-2:        #A9B6D6;
   --ink-3:        #7585AB;
@@ -64,7 +66,7 @@
   --panel-head:   #0A1226;
   --panel-head-ink: #E6ECFA;
   --topbar:  #0A1226;
-  --pill-bg:  rgba(79, 125, 235, .28);
+  --pill-bg:  rgba(53, 86, 196, .30);
   --pill-ink: #FFFFFF;
   --zebra:    rgba(255, 255, 255, .025);
   --shadow: none;
