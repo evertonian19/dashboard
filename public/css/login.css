@@ -53,3 +53,30 @@
   .lg-panel { align-items: start; padding: 36px 20px; }
 }
 @media (prefers-reduced-motion: reduce) { .lg-form, .lg-code, .lg-error.shake, .lg-spin { animation: none; } }
+
+/* 왼쪽: 큰 엠블럼 */
+.lg-brand { align-items: stretch; justify-content: center; padding: 32px;
+  background: radial-gradient(800px 600px at 50% 42%, #3A1F8F 0%, transparent 65%), radial-gradient(600px 400px at 100% 100%, #00B37A33 0%, transparent 60%), linear-gradient(160deg, #0A0720 0%, #170B45 55%, #0A0720 100%); }
+.lg-brand-top { display: none; }
+.lg-stage { position: relative; display: grid; place-items: center; align-content: center; gap: 0; min-height: 560px; }
+.lg-pitch { position: absolute; width: min(92%, 640px); color: rgba(255,255,255,.07); }
+.lg-ring { position: absolute; border-radius: 50%; border: 1.5px solid transparent; }
+.lg-ring-a { width: min(70%, 430px); aspect-ratio: 1; border-top-color: #A78BFA; border-right-color: rgba(167,139,250,.25); animation: lg-turn 14s linear infinite; }
+.lg-ring-b { width: min(84%, 520px); aspect-ratio: 1; border-bottom-color: #00FF87; border-left-color: rgba(0,255,135,.2); animation: lg-turn 22s linear infinite reverse; }
+.lg-glow { position: absolute; width: 340px; height: 340px; border-radius: 50%; background: radial-gradient(circle, rgba(167,139,250,.55), transparent 68%); filter: blur(24px); animation: lg-pulse 4.5s ease-in-out infinite; }
+.lg-crest { position: relative; width: clamp(190px, 21vw, 280px); aspect-ratio: 200 / 240; display: grid; place-items: center; animation: lg-float 6s ease-in-out infinite; filter: drop-shadow(0 22px 40px rgba(20,0,80,.7)); }
+.lg-shield { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lg-lion { position: relative; width: 52%; margin-top: -4%; filter: drop-shadow(0 4px 14px rgba(0,0,0,.45)); }
+.lg-word { position: relative; margin-top: 26px; font-size: clamp(64px, 8vw, 118px); font-weight: 900; letter-spacing: .06em; line-height: 1; padding-left: .06em;
+  background: linear-gradient(180deg, #FFFFFF 10%, #C9B8FF 55%, #00FF87 120%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 6px 24px rgba(124,58,237,.6)); }
+.lg-sub-word { position: relative; margin-top: 10px; display: flex; align-items: center; gap: 14px; font-size: 14px; font-weight: 700; letter-spacing: .5em; color: #00FF87; padding-left: .5em; }
+.lg-sub-word i { width: 54px; height: 1.5px; background: linear-gradient(90deg, transparent, #00FF87); }
+.lg-sub-word i:last-child { transform: scaleX(-1); }
+@keyframes lg-pulse { 50% { transform: scale(1.18); opacity: .75; } }
+@keyframes lg-float { 50% { transform: translateY(-12px); } }
+@media (max-width: 900px) {
+  .lg-brand { padding: 14px 20px; justify-content: flex-start; }
+  .lg-stage { display: none; }
+  .lg-brand-top { display: flex; }
+}
+@media (prefers-reduced-motion: reduce) { .lg-ring, .lg-glow, .lg-crest { animation: none; } }
