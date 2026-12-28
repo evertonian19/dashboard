@@ -1,43 +1,43 @@
-/* Football Manager 스타일 — 색을 바꾸려면 여기만 고치면 됩니다
-   (변수 이름은 예전 그대로라서 --blue 는 지금 FM 보라색입니다) */
+/* 로열블루 테마 — 기본 색은 여기, 일부 화면은 accent.css 에서 덧입힙니다 */
 :root {
-  /* 밝은 스킨 */
-  --paper:        #E4E6EA;   /* 페이지 배경 */
-  --paper-deep:   #D7DAE0;   /* 눌린 면, 입력창 */
-  --surface:      #F4F5F7;   /* 패널 */
-  --line:         #C9CDD6;
+  /* 로열블루 스킨 (로그인 화면과 같은 톤) */
+  --paper:        #EEF1F7;   /* 페이지 배경 */
+  --paper-deep:   #E2E7F1;   /* 눌린 면, 입력창 */
+  --surface:      #FFFFFF;   /* 패널 */
+  --line:         #D5DBE8;
 
-  --blue:         #5B6472;   /* 주 강조색 */
-  --blue-hover:   #464E5B;
-  --blue-soft:    #E1E4E9;
-  --blue-glow:    #7C8594;
-  --accent-text:  #4A5260;
+  --blue:         #1F4FD8;   /* 주 강조색 (로열블루) */
+  --blue-hover:   #1A44BC;
+  --blue-soft:    #E4EBFC;
+  --blue-glow:    #5B84F0;
+  --accent-text:  #1A44BC;
+  --gold:         #C9A24A;
 
-  --ink:          #1A1D26;
-  --ink-2:        #4A5163;
-  --ink-3:        #7A8192;
+  --ink:          #0F1730;
+  --ink-2:        #435073;
+  --ink-3:        #7683A3;
   --danger:       #C62F34;
   --good:         #1E9E58;
   --warn:         #D98A12;
 
-  --panel-head:   #2A2F3D;   /* 패널 제목 띠 */
-  --panel-head-ink: #E6E9F0;
-  --topbar:  #F4F5F7;
-  --pill-bg:  rgba(110, 119, 135, .22);
+  --panel-head:   #0A1E5C;   /* 패널 제목 띠 */
+  --panel-head-ink: #E6ECFA;
+  --topbar:  #FFFFFF;
+  --pill-bg:  rgba(31, 79, 216, .22);
   --pill-ink: #FFFFFF;
-  --zebra:    rgba(26, 29, 38, .035);
+  --zebra:    rgba(15, 23, 48, .035);
 
   --shadow: none;
-  --shadow-pop: 0 10px 30px rgba(0, 0, 0, .35);
+  --shadow-pop: 0 10px 30px rgba(3, 10, 40, .35);
 
   /* 모드와 무관하게 고정인 메뉴바 색 */
-  --navy-a: #0D0F14;
-  --navy-b: #0D0F14;
-  --navy-c: #0D0F14;
+  --navy-a: #071445;
+  --navy-b: #0A1E5C;
+  --navy-c: #050B24;
 
-  --radius-lg: 4px;
-  --radius:    3px;
-  --radius-sm: 2px;
+  --radius-lg: 8px;
+  --radius:    6px;
+  --radius-sm: 4px;
   --sidebar-w: 240px;
   --sidebar-w-collapsed: 72px;
   --ease: ease-out;
@@ -46,25 +46,25 @@
 
 /* 어두운 스킨 (FM 기본 화면) */
 :root[data-theme="dark"] {
-  --paper:        #14171F;
-  --paper-deep:   #1A1F2B;
-  --surface:      #1E2330;
-  --line:         #2C3342;
-  --blue:         #6F7887;
-  --blue-hover:   #838C9B;
-  --blue-soft:    #262B34;
-  --blue-glow:    #A6AEBB;
-  --accent-text:  #C3CAD4;
-  --ink:          #E6E9F0;
-  --ink-2:        #AEB5C4;
-  --ink-3:        #7C8496;
+  --paper:        #0B1020;
+  --paper-deep:   #0F1630;
+  --surface:      #131A30;
+  --line:         #243052;
+  --blue:         #4F7DEB;
+  --blue-hover:   #6B93F2;
+  --blue-soft:    #1A2850;
+  --blue-glow:    #8FB0FF;
+  --accent-text:  #A9C4FF;
+  --ink:          #E6ECFA;
+  --ink-2:        #A9B6D6;
+  --ink-3:        #7585AB;
   --danger:       #E5484D;
   --good:         #3DD68C;
   --warn:         #F5A524;
-  --panel-head:   #12151C;
-  --panel-head-ink: #E6E9F0;
-  --topbar:  #0F121A;
-  --pill-bg:  rgba(130, 139, 155, .28);
+  --panel-head:   #0A1226;
+  --panel-head-ink: #E6ECFA;
+  --topbar:  #0A1226;
+  --pill-bg:  rgba(79, 125, 235, .28);
   --pill-ink: #FFFFFF;
   --zebra:    rgba(255, 255, 255, .025);
   --shadow: none;
@@ -78,7 +78,7 @@ body {
   margin: 0;
   color: var(--ink);
   background: var(--paper);
-  font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+  font-family: Inter, "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
   font-size: 14px;
   line-height: 1.45;
   letter-spacing: -0.005em;

@@ -300,7 +300,7 @@ button.mail-row:hover { background: color-mix(in srgb, var(--blue-soft) 55%, tra
 .chip.warn { color: #f5a524; border-color: rgba(245,165,36,.45); background: rgba(245,165,36,.1); }
 .chip.bad { color: #ff6b70; border-color: rgba(229,72,77,.5); background: rgba(229,72,77,.12); }
 .chip.mute { color: var(--ink-3); }
-.chip.t-dmz { color: #ff9a6b; } .chip.t-web { color: #6fb3ff; } .chip.t-app { color: #3dd68c; } .chip.t-db { color: #b79cff; }
+.chip.t-dmz { color: #ff9a6b; } .chip.t-web { color: #6fb3ff; } .chip.t-app { color: #3dd68c; } .chip.t-db { color: #9CBAFF; }
 .pubip { color: #6fb3ff; font-variant-numeric: tabular-nums; }
 .tier-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
 .tier-card { padding: 12px 14px; border: 1px solid var(--line); border-top: 3px solid var(--ink-3); border-radius: 8px; background: var(--surface); }
@@ -308,7 +308,7 @@ button.mail-row:hover { background: color-mix(in srgb, var(--blue-soft) 55%, tra
 .tier-card h4 span { color: var(--ink-3); font-weight: 600; }
 .tier-card ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; }
 .tier-card a { color: var(--ink); text-decoration: none; border-bottom: 1px dotted var(--ink-3); }
-.t-dmz { border-top-color: #ff9a6b; } .t-web { border-top-color: #6fb3ff; } .t-app { border-top-color: #3dd68c; } .t-db { border-top-color: #b79cff; }
+.t-dmz { border-top-color: #ff9a6b; } .t-web { border-top-color: #6fb3ff; } .t-app { border-top-color: #3dd68c; } .t-db { border-top-color: #9CBAFF; }
 .cust-filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
 .cust-filters .field { width: auto; min-width: 130px; padding: 8px 12px; }
 .cust-filters input.field { min-width: 240px; }

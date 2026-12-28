@@ -77,7 +77,7 @@ a.card:hover { transform: translateY(-4px); box-shadow: var(--shadow-pop); }
 .ext-xls, .ext-xlsx, .ext-csv, .ext-ods { background: #1F7A4B; }
 .ext-pdf { background: #BF3A30; }
 .ext-drawio, .ext-xml { background: #E08A1E; }
-.ext-png, .ext-jpg, .ext-jpeg, .ext-gif, .ext-webp, .ext-svg { background: #7A5AD6; }
+.ext-png, .ext-jpg, .ext-jpeg, .ext-gif, .ext-webp, .ext-svg { background: #5A7FD6; }
 
 /* 파일 끌어다 놓기 */
 .drop {

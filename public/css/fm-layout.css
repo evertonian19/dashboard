@@ -72,14 +72,14 @@ body { background: radial-gradient(900px 380px at 12% -60px, color-mix(in srgb, 
 .nav-item, .foot-btn { height: 44px; }
 
 /* 상단 주 메뉴 바: 클럽 색 */
-.topbar { padding: 0 14px 0 10px; gap: 6px; color: #fff; border-bottom: 0; background: linear-gradient(90deg, #3A0F69 0%, #6B1FA8 42%, #4A1580 100%); box-shadow: 0 2px 0 rgba(0, 0, 0, .4); }
+.topbar { padding: 0 14px 0 10px; gap: 6px; color: #fff; border-bottom: 0; background: linear-gradient(90deg, #050B24 0%, #0A1E5C 55%, #071445 100%); box-shadow: 0 1px 0 rgba(201, 162, 74, .55), 0 3px 10px rgba(2, 8, 36, .45); }
 .topbar .icon-btn { color: rgba(255, 255, 255, .88); }
 .topbar .icon-btn:hover { background: rgba(255, 255, 255, .16); }
 .topbar .hist { background: rgba(0, 0, 0, .28); border: 0; border-radius: 4px; }
 .topbar .avatar { background: rgba(0, 0, 0, .35); border-radius: 4px; }
 .club { display: flex; align-items: center; gap: 10px; margin-left: 4px; padding: 0 16px 0 8px; color: #fff; text-decoration: none; }
-.club .brand-mark { width: 26px; height: 30px; background: linear-gradient(180deg, #fff, #D9C2F0); }
-.club-name { font-size: 15px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; }
+.club .brand-mark { width: 28px; height: 29px; }
+.club-name { font-family: Cinzel, Georgia, serif; font-size: 16px; font-weight: 700; letter-spacing: .16em; white-space: nowrap; }
 .topnav { flex: 1 1 auto; display: flex; align-self: stretch; min-width: 0; margin-left: 4px; overflow-x: auto; scrollbar-width: none; }
 .topnav::-webkit-scrollbar { display: none; }
 .topnav-item { display: flex; align-items: center; gap: 8px; padding: 4px 18px 0; border-bottom: 4px solid transparent; color: rgba(255, 255, 255, .78); font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; white-space: nowrap; transition: background .15s, color .15s; }

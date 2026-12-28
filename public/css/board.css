@@ -23,7 +23,7 @@
 .post-body a.file-chip[data-ext="ppt"]::before, .post-body a.file-chip[data-ext="pptx"]::before { background: #C8492B; }
 .post-body a.file-chip[data-ext="xls"]::before, .post-body a.file-chip[data-ext="xlsx"]::before, .post-body a.file-chip[data-ext="csv"]::before { background: #1F7A4B; }
 .post-body a.file-chip[data-ext="pdf"]::before { background: #BF3A30; }
-.post-body a.file-chip[data-ext="png"]::before, .post-body a.file-chip[data-ext="jpg"]::before, .post-body a.file-chip[data-ext="jpeg"]::before, .post-body a.file-chip[data-ext="gif"]::before, .post-body a.file-chip[data-ext="webp"]::before { background: #7A5AD6; }
+.post-body a.file-chip[data-ext="png"]::before, .post-body a.file-chip[data-ext="jpg"]::before, .post-body a.file-chip[data-ext="jpeg"]::before, .post-body a.file-chip[data-ext="gif"]::before, .post-body a.file-chip[data-ext="webp"]::before { background: #5A7FD6; }
 .post-body a.file-chip[data-ext="zip"]::before { background: #B8860B; }
 .editor-body a.file-chip { user-select: all; }
 .editor-body a.file-chip::after { content: "첨부"; }
