@@ -80,3 +80,24 @@
   .lg-brand-top { display: flex; }
 }
 @media (prefers-reduced-motion: reduce) { .lg-ring, .lg-glow, .lg-crest { animation: none; } }
+
+/* 더 화려하게 */
+.lg-aura { position: absolute; width: min(105%, 640px); aspect-ratio: 1; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 55%, rgba(124,58,237,.55) 70%, rgba(0,255,135,.4) 85%, transparent 100%); filter: blur(34px); animation: lg-turn 9s linear infinite; opacity: .8; }
+.lg-sparks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.lg-sparks i { position: absolute; bottom: -10px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; background: var(--c); box-shadow: 0 0 10px 2px var(--c); opacity: 0; animation: lg-rise-spark var(--d) linear var(--dl) infinite; }
+.lg-orbit { position: absolute; width: min(77%, 470px); aspect-ratio: 1; animation: lg-turn 11s linear infinite; }
+.lg-ball { position: absolute; top: -13px; left: 50%; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 38%, #dcd6f5 60%, #8d84c4 100%); box-shadow: 0 0 18px 4px rgba(255,255,255,.55), 0 0 40px 10px rgba(124,58,237,.5); }
+.lg-ball::after { content: ""; position: absolute; inset: 7px; border-radius: 40%; background: #1b1450; clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%); opacity: .85; }
+.lg-shine { position: absolute; inset: 0; overflow: hidden; clip-path: polygon(50% 2.5%, 93% 14%, 93% 50%, 85% 74%, 50% 97.5%, 15% 74%, 7% 50%, 7% 14%); pointer-events: none; }
+.lg-shine::before { content: ""; position: absolute; top: -20%; bottom: -20%; width: 38%; left: -60%; transform: skewX(-18deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: lg-sweep 4.2s ease-in-out infinite; }
+.lg-stars { position: absolute; inset: -14%; pointer-events: none; }
+.lg-stars b { position: absolute; color: #FFD76A; font-size: 22px; text-shadow: 0 0 12px #FFD76A; animation: lg-twinkle 2.6s ease-in-out infinite; }
+.lg-stars b:nth-child(1) { top: 6%; left: 8%; } .lg-stars b:nth-child(2) { top: 18%; right: 2%; font-size: 15px; animation-delay: .9s; } .lg-stars b:nth-child(3) { bottom: 10%; left: 2%; font-size: 17px; animation-delay: 1.7s; }
+.lg-word { background-size: 100% 100%, 100% 100%; position: relative; }
+.lg-word::after { content: "EPL"; position: absolute; left: 0; right: 0; padding-left: .06em; text-align: center; background: linear-gradient(100deg, transparent 35%, rgba(255,255,255,.95) 50%, transparent 65%) 200% 0 / 250% 100% no-repeat; -webkit-background-clip: text; background-clip: text; color: transparent; animation: lg-glint 4.2s ease-in-out infinite; }
+.lg-sub-word { text-shadow: 0 0 14px rgba(0,255,135,.7); }
+@keyframes lg-rise-spark { 0% { transform: translateY(0) scale(.6); opacity: 0; } 12% { opacity: 1; } 100% { transform: translateY(-640px) scale(1.1); opacity: 0; } }
+@keyframes lg-sweep { 0%, 35% { left: -60%; } 70%, 100% { left: 130%; } }
+@keyframes lg-glint { 0%, 35% { background-position: 200% 0; } 75%, 100% { background-position: -100% 0; } }
+@keyframes lg-twinkle { 0%, 100% { opacity: .15; transform: scale(.6) rotate(0); } 50% { opacity: 1; transform: scale(1.25) rotate(25deg); } }
+@media (prefers-reduced-motion: reduce) { .lg-aura, .lg-orbit, .lg-sparks i, .lg-shine::before, .lg-stars b, .lg-word::after { animation: none; } }
