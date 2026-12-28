@@ -60,7 +60,7 @@
 .lg-brand::before { background-image: linear-gradient(rgba(190,160,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(190,160,255,.05) 1px, transparent 1px); background-size: 64px 64px; opacity: 1;
   mask-image: radial-gradient(ellipse at 50% 35%, #000 0%, transparent 72%); -webkit-mask-image: radial-gradient(ellipse at 50% 35%, #000 0%, transparent 72%); }
 .lg-brand-top { display: none; }
-.lg-stage { position: relative; display: grid; place-items: center; align-content: center; min-height: 300px; }
+.lg-stage { position: relative; display: grid; place-items: center; align-content: center; min-height: 250px; }
 .lg-frame { position: absolute; width: min(70%, 340px); animation: lg-slow 120s linear infinite; }
 .lg-crest { position: relative; width: clamp(110px, 11vw, 150px); aspect-ratio: 200 / 240; display: grid; place-items: center; filter: drop-shadow(0 14px 30px rgba(20,4,70,.7)); }
 .lg-shield { position: absolute; inset: 0; width: 100%; height: 100%; }
