@@ -19,9 +19,9 @@ const track = () => {
     const r = p.previousElementSibling.getBoundingClientRect();
     if (!r.width) return;
     const dx = look.x - (r.left + r.width / 2), dy = look.y - (r.top + r.height / 2);
-    const dist = Math.hypot(dx, dy) || 1, max = Number(p.dataset.max) || 3;
-    const k = Math.min(max, dist / 14) / dist;
-    p.style.transform = `translate(${(dx * k).toFixed(2)}px, ${(dy * k).toFixed(2)}px)`;
+    const dist = Math.hypot(dx, dy) || 1, mag = Math.min(1, dist / 14) / dist;
+    const mx = Number(p.dataset.maxx) || Number(p.dataset.max) || 3, my = Number(p.dataset.maxy) || Number(p.dataset.max) || 3;
+    p.style.transform = `translate(${(dx * mag * mx).toFixed(2)}px, ${(dy * mag * my).toFixed(2)}px)`;
   });
 };
 const lookAt = (x, y) => { look = { x, y }; if (!queued) { queued = true; requestAnimationFrame(track); } };
