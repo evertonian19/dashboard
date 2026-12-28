@@ -22,6 +22,7 @@ const MENUS = [
   { id: 'menu9', label: '암호 메모', icon: 'lock' },
   { id: 'menu12', label: '고객사', icon: 'building' },
   { id: 'menu11', label: '클라우드', icon: 'cloud' },
+  { id: 'menu13', label: '관찰', icon: 'eye' },
 ];
 MENUS.forEach((m) => { m.base = m.label; });
 const menuName = (id) => MENUS.find((m) => m.id === id)?.label || '';

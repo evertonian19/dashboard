@@ -86,13 +86,20 @@ def init_schema():
                 id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, ip TEXT NOT NULL,
                 username TEXT NOT NULL, ok INTEGER NOT NULL
             );
+            CREATE INDEX IF NOT EXISTS logins_at ON logins (at);
+            CREATE TABLE IF NOT EXISTS access_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, ip TEXT NOT NULL, country TEXT,
+                method TEXT NOT NULL, path TEXT NOT NULL, status INTEGER NOT NULL, user TEXT, ua TEXT, ms INTEGER
+            );
+            CREATE INDEX IF NOT EXISTS access_log_at ON access_log (at);
             """
         )
         for table, column, decl in (("posts", "category_id", "TEXT"), ("posts", "deleted_at", "TEXT"),
                                     ("posts", "pinned", "INTEGER NOT NULL DEFAULT 0"),
                                     ("posts", "updated_at", "TEXT"), ("files", "deleted_at", "TEXT"),
                                     ("files", "title", "TEXT"), ("files", "note", "TEXT"), ("files", "grp", "TEXT"), ("files", "folder_id", "TEXT"),
-                                    ("links", "folder_id", "TEXT"), ("links", "icon", "TEXT"), ("ddays", "category_id", "TEXT")):
+                                    ("links", "folder_id", "TEXT"), ("links", "icon", "TEXT"), ("ddays", "category_id", "TEXT"),
+                                    ("logins", "country", "TEXT"), ("logins", "ua", "TEXT"), ("logins", "reason", "TEXT"), ("sessions", "user", "TEXT")):
             if column not in [r[1] for r in conn.execute(f"PRAGMA table_info({table})")]:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
         # 예전 "묶음"(files.grp)을 최상위 폴더로 옮깁니다 (한 번만)

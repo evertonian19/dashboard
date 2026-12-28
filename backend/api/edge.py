@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 from backend.config import EDGE_ALLOW, EDGE_TOKEN, EDGE_UPSTREAM, MAX_UPLOAD, PUBLIC
 
 # API calls the edge answers itself (public data, no secrets). Everything else under /api/ goes to the backend.
-LOCAL_API = ("/api/session", "/api/login", "/api/logout", "/api/markets", "/api/rates", "/api/everton")
+LOCAL_API = ("/api/session", "/api/login", "/api/logout", "/api/markets", "/api/rates", "/api/everton", "/api/observe/edge/")
 REQUEST_HEADERS = ("content-type", "x-requested-with", "range", "accept", "if-none-match")
 SKIP_RESPONSE = {"connection", "keep-alive", "transfer-encoding", "set-cookie", "server", "date", "upgrade"}
 

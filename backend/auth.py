@@ -119,6 +119,11 @@ def _account(data, username):
     return next((e for e in [data, *data.get("extra", [])] if e.get("username") == username), None)
 
 
+def account_exists(username):
+    """Whether this name is a real account (used only to label a failed login in the log)."""
+    return _account(_read_auth(), username) is not None
+
+
 def totp_secret(username):
     """The account's TOTP secret, or None when it signs in with the password alone."""
     entry = _account(_read_auth(), username)

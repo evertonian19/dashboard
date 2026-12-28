@@ -1,12 +1,13 @@
 // 메뉴에 화면 연결
 import { MENUS } from '../core/registry.js';
 import { mountBoard, renderBoard } from '../views/board.js';
-import { mountCloud, renderCloud } from '../views/cloud.js';
+import { mountCloud, renderCloud } from '../views/cloud.js?v=2';
 import { mountCustomers, renderCustomers } from '../views/customers.js?v=2';
 import { mountDiagrams, renderDiagrams } from '../views/diagrams.js';
 import { mountDocuments, renderDocuments } from '../views/documents.js';
 import { mountHistory, renderHistory } from '../views/history.js';
 import { mountHome, renderHome } from '../views/home.js?v=2';
+import { mountObserve, renderObserve } from '../views/observe.js?v=1';
 import { mountMail, renderMail } from '../views/mail.js';
 import { mountSettings, renderSettings } from '../views/settings.js';
 import { mountTodos, renderTodos } from '../views/todos.js';
@@ -25,5 +26,6 @@ const VIEWS = {
   menu10: { render: renderHistory, mount: mountHistory },
   menu11: { render: renderCloud, mount: mountCloud },
   menu12: { render: renderCustomers, mount: mountCustomers },
+  menu13: { render: renderObserve, mount: mountObserve },
 };
 MENUS.forEach((m) => Object.assign(m, VIEWS[m.id]));

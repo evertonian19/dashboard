@@ -16,13 +16,14 @@ from backend.api.files import FilesMixin
 from backend.api.history import HistoryMixin
 from backend.api.mail import MailMixin
 from backend.api.ncp import NcpMixin
+from backend.api.observe import ObserveMixin
 from backend.api.settings import SettingsMixin
 from backend.api.summary import SummaryMixin
 from backend.api.todos import TodosMixin
 from backend.api.vault import VaultMixin
 from backend.api.weather import WeatherMixin
 from backend import totp
-from backend.auth import SESSION_TTL, _token_hash, check_login, clear_login_failures, is_public, login_locked, record_login_failure, totp_secret, use_recovery_code
+from backend.auth import SESSION_TTL, _token_hash, account_exists, check_login, clear_login_failures, is_public, login_locked, record_login_failure, totp_secret, use_recovery_code
 from backend.config import PUBLIC
 from backend.db import db, now_iso, one_line
 from backend.mail import mail_overview
@@ -38,7 +39,7 @@ from backend.usage import claude_usage
 # ---------------------------------------------------------------------------
 # HTTP
 # ---------------------------------------------------------------------------
-class Handler(EdgeMixin, BoardMixin, FilesMixin, HistoryMixin, TodosMixin, VaultMixin, MailMixin, NcpMixin, CustomersMixin, SettingsMixin, WeatherMixin, SummaryMixin, BaseHTTPRequestHandler):
+class Handler(EdgeMixin, ObserveMixin, BoardMixin, FilesMixin, HistoryMixin, TodosMixin, VaultMixin, MailMixin, NcpMixin, CustomersMixin, SettingsMixin, WeatherMixin, SummaryMixin, BaseHTTPRequestHandler):
     server_version = "Dashboard"
     protocol_version = "HTTP/1.1"
 
@@ -114,6 +115,9 @@ class Handler(EdgeMixin, BoardMixin, FilesMixin, HistoryMixin, TodosMixin, Vault
             }
             if path in simple:
                 return simple[path]()
+            m = re.fullmatch(r"/api/observe/(?:edge|internal)/(summary|logins|access)", path)
+            if m:
+                return self.observe(m.group(1), url.query)
             m = re.fullmatch(r"/api/customers/([0-9a-f]{12})", path)
             if m:
                 return self.get_customer(m.group(1))
@@ -216,9 +220,12 @@ class Handler(EdgeMixin, BoardMixin, FilesMixin, HistoryMixin, TodosMixin, Vault
         if not morsel:
             return None
         with db() as conn:
-            row = conn.execute("SELECT expires FROM sessions WHERE token_hash = ?",
+            row = conn.execute("SELECT expires, user FROM sessions WHERE token_hash = ?",
                                (_token_hash(morsel.value),)).fetchone()
-        return row["expires"] if row and row["expires"] > datetime.now().timestamp() else None
+        if row and row["expires"] > datetime.now().timestamp():
+            self._user = row["user"]
+            return row["expires"]
+        return None
 
     def client_ip(self):
         """The caller's address. From the local tunnel/proxy, Cloudflare's CF-Connecting-IP (which it always
@@ -251,21 +258,22 @@ class Handler(EdgeMixin, BoardMixin, FilesMixin, HistoryMixin, TodosMixin, Vault
             return
         now = datetime.now().timestamp()
         ip = self.client_ip()
-        if login_locked(ip, now):
-            return self.fail(429, "로그인 시도가 너무 많아요. 5분 뒤에 다시 시도해 주세요.")
         username = str(data.get("username", ""))
+        if login_locked(ip, now):
+            self.record_login(one_line(username, 64), False, "locked")
+            return self.fail(429, "로그인 시도가 너무 많아요. 5분 뒤에 다시 시도해 주세요.")
         ok = check_login(username, str(data.get("password", "")))
         secret = totp_secret(username) if ok else None
+        reason = "ok" if ok else ("bad_password" if account_exists(username) else "unknown_user")
         if secret:
             code = str(data.get("code", "")).strip()
             if not code:   # right password, second step still to come: not a failure
+                self.record_login(one_line(username, 64), False, "need_code")
                 return self.send_json({"error": "인증 앱의 6자리 코드를 입력해 주세요", "need_code": True}, 401)
             digits = "".join(code.split())
             ok = totp.verify(username, secret, digits) if len(digits) == 6 and digits.isdigit() else use_recovery_code(username, code)
-        with db() as conn:
-            conn.execute("INSERT INTO logins (at, ip, username, ok) VALUES (?, ?, ?, ?)",
-                         (now_iso(), ip, one_line(username, 64), int(ok)))
-            conn.execute("DELETE FROM logins WHERE id <= (SELECT MAX(id) FROM logins) - 500")
+            reason = "ok" if ok else "bad_code"
+        self.record_login(one_line(username, 64), ok, reason)
         if not ok:
             record_login_failure(ip, now)
             return self.fail(401, "아이디, 비밀번호 또는 인증 코드가 맞지 않아요" if secret else "아이디 또는 비밀번호가 맞지 않아요")
@@ -274,7 +282,7 @@ class Handler(EdgeMixin, BoardMixin, FilesMixin, HistoryMixin, TodosMixin, Vault
         expires = now + SESSION_TTL
         with db() as conn:
             conn.execute("DELETE FROM sessions WHERE expires < ?", (now,))
-            conn.execute("INSERT INTO sessions (token_hash, expires) VALUES (?, ?)", (_token_hash(token), expires))
+            conn.execute("INSERT INTO sessions (token_hash, expires, user) VALUES (?, ?, ?)", (_token_hash(token), expires, one_line(username, 64)))
         self.send_json_cookie({"ok": True, "expires": expires},
                               f"session={token}; Path=/; Max-Age={SESSION_TTL}; HttpOnly; SameSite=Strict")
 
