@@ -74,35 +74,26 @@
 .lg-sub-word i { width: 44px; height: 1px; background: linear-gradient(90deg, transparent, #B9A2F7); }
 .lg-sub-word i:last-child { transform: scaleX(-1); }
 
-.lg-squad { position: relative; width: 100%; max-width: 640px; margin: 0 auto; }
-.lg-squad svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 10px 18px rgba(5,0,30,.5)); }
-.pl-bob { animation: lg-bob 3s ease-in-out calc(var(--i) * -.55s) infinite; }
-.pl.shiver .pl-in { animation: lg-shiver .14s linear infinite; }
-.eyes { transform-box: fill-box; transform-origin: center; animation: lg-blink 5.5s ease-in-out calc(var(--i) * -1.3s) infinite; }
+.lg-squad { position: relative; width: 100%; max-width: 640px; aspect-ratio: 640 / 430; margin: 0 auto; }
+.pc { position: absolute; }
+.pc svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 8px 14px rgba(5,0,30,.55)); }
+/* 몸싸움: 서로 밀고 당기듯 살짝 흔들려요 */
+.pc-in { transform-origin: 50% 100%; animation: lg-brawl 2.4s ease-in-out calc(var(--i) * -.55s) infinite; }
+.lg-floor { position: absolute; left: 4%; right: 4%; bottom: -1%; height: 7%; background: radial-gradient(closest-side, rgba(5,0,26,.55), transparent); pointer-events: none; z-index: 0; }
 .pupil { transition: transform .08s linear; }
-/* 두 눈 가리기: 평소 자세의 팔은 바로 사라지고, 가리는 팔이 샥 올라와요 */
-.pose { transition: opacity 0s .06s; }
-.cover { opacity: 0; transform: translateY(54px); transition: transform .12s ease-in calc(var(--i) * 18ms), opacity 0s calc(var(--i) * 18ms + .12s); }
-.lg-squad.is-shy .pose { opacity: 0; transition-delay: calc(var(--i) * 18ms); }
+/* 두 눈 가리기: 손이 아래에서 샥 올라와요 */
+.cover { opacity: 0; transform: translateY(46px); transition: transform .12s ease-in calc(var(--i) * 18ms), opacity 0s calc(var(--i) * 18ms + .12s); }
 .lg-squad.is-shy .cover { opacity: 1; transform: none; transition: transform .14s cubic-bezier(.3,1.7,.5,1) calc(var(--i) * 18ms), opacity 0s calc(var(--i) * 18ms); }
-.lg-squad.is-shy .pl-bob { animation-play-state: paused; }
-
-/* 비밀번호: 점 대신 눈동자 */
-.lg-pw:not(.is-shown) input { -webkit-text-fill-color: transparent; color: transparent; caret-color: #8B5CF6; }
-.lg-pw-mask { position: absolute; left: 16px; right: 56px; top: 0; bottom: 0; display: flex; align-items: center; gap: 4px; overflow: hidden; pointer-events: none; }
-.lg-pw.is-shown .lg-pw-mask { display: none; }
-.lg-pw-mask svg { flex: none; width: 16px; height: 16px; }
+.lg-squad.is-shy .pc-in { animation-play-state: paused; }
 .lg-slash { display: none; }
 .lg-eye[aria-pressed="true"] .lg-slash { display: block; }
 
 @keyframes lg-slow { to { transform: rotate(360deg); } }
 @keyframes lg-sweep { 0%, 45% { left: -60%; } 80%, 100% { left: 130%; } }
-@keyframes lg-bob { 50% { transform: translateY(-3px); } }
-@keyframes lg-shiver { 0%, 100% { transform: translateX(-1.6px); } 50% { transform: translateX(1.6px); } }
-@keyframes lg-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
+@keyframes lg-brawl { 0%, 100% { transform: rotate(var(--r)); } 50% { transform: translate(var(--dx), -2px) rotate(calc(var(--r) + var(--dr))); } }
 @media (max-width: 900px) {
   .lg-brand { padding: 14px 20px; justify-content: flex-start; }
   .lg-stage, .lg-squad { display: none; }
   .lg-brand-top { display: flex; }
 }
-@media (prefers-reduced-motion: reduce) { .lg-frame, .lg-shine::before, .pl-bob, .eyes, .pl.shiver .pl-in { animation: none; } .cover, .pose { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .lg-frame, .lg-shine::before, .pc-in { animation: none; } .cover { transition: none !important; } }
