@@ -47,8 +47,6 @@ eye.addEventListener('click', () => {
   const show = pw.type === 'password';
   box.classList.toggle('is-shown', show);
   squad.classList.toggle('is-shy', show);       // 보지 않으려고 뒤돌아요
-  squad.classList.remove('flip'); void squad.offsetWidth; squad.classList.add('flip');
-  setTimeout(() => squad.classList.remove('flip'), 900);
   if (!show) renderMask();
   pw.type = show ? 'text' : 'password';
   eye.setAttribute('aria-pressed', String(show));
