@@ -54,25 +54,31 @@
 }
 @media (prefers-reduced-motion: reduce) { .lg-form, .lg-code, .lg-error.shake, .lg-spin { animation: none; } }
 
-/* 왼쪽: 보라 그라데이션 엠블럼 + 선수 캐릭터 */
-.lg-brand { align-items: stretch; justify-content: center; gap: 0; padding: 20px 6px; color: #E7DDFF;
-  background: radial-gradient(640px 460px at 50% 28%, rgba(139,92,246,.30) 0%, transparent 70%), radial-gradient(500px 400px at 50% 100%, rgba(91,51,184,.28) 0%, transparent 70%), linear-gradient(165deg, #1B0E45 0%, #12082E 50%, #0A0520 100%); }
-.lg-brand::before { background-image: linear-gradient(rgba(190,160,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(190,160,255,.05) 1px, transparent 1px); background-size: 64px 64px; opacity: 1;
-  mask-image: radial-gradient(ellipse at 50% 35%, #000 0%, transparent 72%); -webkit-mask-image: radial-gradient(ellipse at 50% 35%, #000 0%, transparent 72%); }
+/* 왼쪽: 에버튼 크레스트 + EVERTON + NSNO + 홈구장 */
+.lg-brand { align-items: stretch; justify-content: center; gap: 0; padding: 20px 6px; color: #DCE6FF;
+  background: radial-gradient(640px 460px at 50% 24%, rgba(40,90,220,.35) 0%, transparent 70%), radial-gradient(520px 420px at 50% 100%, rgba(20,60,170,.30) 0%, transparent 70%), linear-gradient(165deg, #0A1E5C 0%, #071445 50%, #050B24 100%); }
+.lg-brand::before { background-image: linear-gradient(rgba(150,185,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(150,185,255,.05) 1px, transparent 1px); background-size: 64px 64px; opacity: 1;
+  mask-image: radial-gradient(ellipse at 50% 30%, #000 0%, transparent 70%); -webkit-mask-image: radial-gradient(ellipse at 50% 30%, #000 0%, transparent 70%); }
+.lg-brand::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 44%; pointer-events: none;
+  background: linear-gradient(180deg, rgba(10,30,100,.55), rgba(10,30,100,.1)), url(/assets/everton/stadium.jpg?v=1) center 30% / cover no-repeat;
+  filter: saturate(.55) brightness(.85); opacity: .34;
+  mask-image: linear-gradient(to top, #000 0%, #000 30%, transparent 100%); -webkit-mask-image: linear-gradient(to top, #000 0%, #000 30%, transparent 100%); }
 .lg-brand-top { display: none; }
-.lg-stage { position: relative; display: grid; place-items: center; align-content: center; min-height: 250px; }
-.lg-frame { position: absolute; width: min(70%, 340px); animation: lg-slow 120s linear infinite; }
-.lg-crest { position: relative; width: clamp(110px, 11vw, 150px); aspect-ratio: 200 / 240; display: grid; place-items: center; filter: drop-shadow(0 14px 30px rgba(20,4,70,.7)); }
-.lg-shield { position: absolute; inset: 0; width: 100%; height: 100%; }
-.lg-lion { position: relative; width: 50%; aspect-ratio: 124 / 153.75; margin-top: -3%; background: linear-gradient(170deg, #FFFFFF 0%, #DCCBFF 55%, #A98BF5 100%);
-  -webkit-mask: url(/assets/lion/lion-white.svg) center / contain no-repeat; mask: url(/assets/lion/lion-white.svg) center / contain no-repeat; }
-.lg-shine { position: absolute; inset: 0; overflow: hidden; clip-path: polygon(50% 2.5%, 93% 14%, 93% 50%, 85% 74%, 50% 97.5%, 15% 74%, 7% 50%, 7% 14%); pointer-events: none; }
-.lg-shine::before { content: ""; position: absolute; top: -20%; bottom: -20%; width: 30%; left: -60%; transform: skewX(-18deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.28), transparent); animation: lg-sweep 7s ease-in-out infinite; }
-.lg-word { margin-top: 16px; padding-left: .5em; font-family: "Times New Roman", Georgia, serif; font-size: clamp(38px, 4.2vw, 60px); font-weight: 400; letter-spacing: .5em; line-height: 1;
-  background: linear-gradient(180deg, #FFFFFF 0%, #D9C8FF 55%, #9C7BF0 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.lg-sub-word { margin-top: 10px; display: flex; align-items: center; gap: 14px; font-size: 11px; font-weight: 500; letter-spacing: .55em; color: #B9A2F7; padding-left: .55em; }
-.lg-sub-word i { width: 44px; height: 1px; background: linear-gradient(90deg, transparent, #B9A2F7); }
-.lg-sub-word i:last-child { transform: scaleX(-1); }
+.lg-stage { position: relative; z-index: 1; display: grid; place-items: center; align-content: center; min-height: 250px; }
+.lg-crest { position: relative; width: clamp(120px, 12vw, 168px); filter: drop-shadow(0 0 28px rgba(60,110,255,.45)) drop-shadow(0 14px 26px rgba(2,8,40,.7)); }
+.lg-crest-img { display: block; width: 100%; height: auto; }
+.lg-shine { position: absolute; inset: 0; overflow: hidden; -webkit-mask: url(/assets/everton/crest.svg?v=1) center / contain no-repeat; mask: url(/assets/everton/crest.svg?v=1) center / contain no-repeat; pointer-events: none; }
+.lg-shine::before { content: ""; position: absolute; top: -20%; bottom: -20%; width: 30%; left: -60%; transform: skewX(-18deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.4), transparent); animation: lg-sweep 7s ease-in-out infinite; }
+.lg-word { margin-top: 22px; padding-left: .42em; font-family: "Cinzel", Georgia, serif; font-size: clamp(30px, 3.4vw, 48px); font-weight: 700; letter-spacing: .42em; line-height: 1;
+  background: linear-gradient(180deg, #FFFFFF 0%, #A9C4FF 50%, #4F7DEB 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 14px rgba(70,120,255,.35)); }
+.lg-nsno { margin-top: 34px; display: grid; gap: 7px; }
+.lg-nsno p { margin: 0; display: grid; grid-template-columns: 34px 92px auto; align-items: baseline; }
+.lg-nsno b { font-family: "Cinzel", Georgia, serif; font-size: 30px; font-weight: 700; line-height: 1; text-align: right; padding-right: 3px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #7FA6FF 60%, #3F6FE6 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lg-nsno i { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 500; font-size: 22px; color: #9DB8F5; }
+.lg-nsno em { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 500; font-size: 17px; color: #7F9BE0; padding-left: 14px; position: relative; }
+.lg-nsno em::before { content: ""; position: absolute; left: 0; top: 55%; width: 7px; height: 1px; background: #5A7FD0; }
+.lg-motto { margin-top: 22px; font-size: 11.5px; letter-spacing: .14em; color: #6F8FD6; }
 
 .lg-slash { display: none; }
 .lg-eye[aria-pressed="true"] .lg-slash { display: block; }

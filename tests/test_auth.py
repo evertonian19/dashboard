@@ -39,5 +39,6 @@ try:
     raise SystemExit("expected an error")
 except RuntimeError:
     pass
-assert auth.is_public("/assets/squad/palmer.svg") and not auth.is_public("/assets/squad/../../js/main.js") and not auth.is_public("/assets/squad/other.png")
+assert auth.is_public("/assets/everton/crest.svg") and not auth.is_public("/assets/everton/../../js/main.js") and not auth.is_public("/assets/everton/other.png")
+assert not auth.is_public("/assets/squad/palmer.svg")
 print("auth ok")
