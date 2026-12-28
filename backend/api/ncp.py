@@ -3,14 +3,52 @@ import re
 import uuid
 
 from backend.db import db, now_iso, one_line, record
-from backend.ncp import KEY_RE, load_accounts, ncp_get, public_view, save_accounts, test_account
+from backend.ncp import (KEY_RE, enable_encryption, encryption_status, load_accounts, load_public, lock, ncp_get, public_view,
+                         save_accounts, test_account, unlock)
 
 
 class NcpMixin:
     """NCP (cloud menu): per-customer accounts, keys and connection test."""
 
     def list_ncp_accounts(self):
-        self.send_json({"accounts": [public_view(a) for a in load_accounts()]})
+        self.send_json({"accounts": [public_view(a) for a in load_public()], "crypto": encryption_status()})
+
+    def ncp_crypto_status(self):
+        self.send_json(encryption_status())
+
+    def ncp_unlock(self):
+        data = self.read_json()
+        if data is None:
+            return
+        try:
+            unlock(str(data.get("password", "")))
+        except ValueError as exc:
+            return self.fail(400, str(exc))
+        with db() as conn:
+            record(conn, "해제", "ncp", "키 잠금")
+        self.send_json(encryption_status())
+
+    def ncp_lock(self):
+        self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 1024))
+        lock()
+        self.send_json(encryption_status())
+
+    def ncp_encrypt(self):
+        data = self.read_json()
+        if data is None:
+            return
+        password = str(data.get("password", ""))
+        if password != str(data.get("confirm", "")):
+            return self.fail(400, "두 비밀번호가 서로 달라요")
+        try:
+            enable_encryption(password)
+        except ValueError as exc:
+            return self.fail(400, str(exc))
+        except RuntimeError as exc:
+            return self.fail(500, str(exc))
+        with db() as conn:
+            record(conn, "암호화", "ncp", "키 파일")
+        self.send_json(encryption_status())
 
     def _ncp_fields(self, need_keys):
         data = self.read_json()

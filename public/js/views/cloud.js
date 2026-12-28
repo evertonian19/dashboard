@@ -14,7 +14,8 @@ function renderCloud(menu) {
         <p class="page-desc">고객사마다 NAVER Cloud(공공) 계정의 API 인증키를 등록해 두면, 서버·스토리지·백업 구성을 고객사별로 조회할 수 있어요.</p>
       </div>
     </header>
-    <section class="card cloud-card">
+    <section class="card ncp-crypto" id="ncpCrypto" aria-live="polite"></section>
+    <section class="card cloud-card" style="margin-top:16px">
       <div class="card-head"><h2 class="card-title">고객사 계정 <span class="muted" id="ncpCount"></span></h2></div>
       <div class="ncp-list" id="ncpList"><p class="empty-inline">불러오는 중…</p></div>
     </section>
@@ -55,10 +56,64 @@ function mountCloud() {
         </div>
       </div>`).join('') : '<p class="empty-inline">아직 등록된 고객사가 없어요. 아래에서 고객사 이름과 인증키를 추가해 보세요.</p>';
   };
+  // 키 보호: 마스터 비밀번호로 암호화한 파일. 서버를 다시 켜면 잠기고, 여기서 비밀번호를 넣어 풀어요.
+  const box = $('#ncpCrypto');
+  const drawCrypto = (c) => {
+    if (!c) { box.hidden = true; return; }
+    box.hidden = false;
+    if (!c.encrypted) {
+      box.className = 'card ncp-crypto is-warn';
+      box.innerHTML = `
+        <div class="ncp-crypto-head"><span class="ncp-crypto-ico">${icon('lock')}</span>
+          <div><h2 class="card-title">키가 암호화되지 않았어요</h2>
+          <p class="ncp-note">지금 Access/Secret Key가 평문 파일에 들어 있어요. 마스터 비밀번호를 정하면 AES-256으로 암호화하고, 비밀번호는 서버에 저장하지 않아요. <b>비밀번호를 잊으면 저장된 키를 되살릴 수 없어서</b> NCP 콘솔에서 키를 다시 발급해야 해요.</p></div></div>
+        <form class="ncp-crypto-form" id="ncpEncForm" autocomplete="off">
+          <input class="field" id="ncpMp1" type="password" minlength="${c.min_password}" placeholder="마스터 비밀번호 (${c.min_password}자 이상)" aria-label="마스터 비밀번호" autocomplete="new-password" required>
+          <input class="field" id="ncpMp2" type="password" minlength="${c.min_password}" placeholder="한 번 더 입력" aria-label="마스터 비밀번호 확인" autocomplete="new-password" required>
+          <button class="btn btn-blue" type="submit">${icon('lock')} 암호화 켜기</button>
+        </form>`;
+    } else if (c.locked) {
+      box.className = 'card ncp-crypto is-locked';
+      box.innerHTML = `
+        <div class="ncp-crypto-head"><span class="ncp-crypto-ico">${icon('lock')}</span>
+          <div><h2 class="card-title">키가 잠겨 있어요</h2>
+          <p class="ncp-note">고객사 구성을 가져오거나 키를 바꾸려면 마스터 비밀번호를 입력하세요. 한 시간 쓰지 않으면 다시 잠겨요.</p></div></div>
+        <form class="ncp-crypto-form" id="ncpUnlockForm" autocomplete="off">
+          <input class="field" id="ncpMp" type="password" placeholder="마스터 비밀번호" aria-label="마스터 비밀번호" autocomplete="current-password" required>
+          <button class="btn btn-blue" type="submit">잠금 해제</button>
+        </form>`;
+    } else {
+      box.className = 'card ncp-crypto is-open';
+      box.innerHTML = `
+        <div class="ncp-crypto-head"><span class="ncp-crypto-ico">${icon('lock')}</span>
+          <div><h2 class="card-title">키 암호화 사용 중 · 잠금 해제됨</h2>
+          <p class="ncp-note">사용이 끝나면 바로 잠가 두는 게 안전해요. 한 시간 동안 쓰지 않으면 저절로 잠겨요.</p></div>
+          <button class="btn btn-soft btn-sm" type="button" id="ncpLockBtn">지금 잠그기</button></div>`;
+    }
+  };
   const load = async () => {
-    try { accounts = (await api('/ncp/accounts')).accounts; draw(); }
+    try { const d = await api('/ncp/accounts'); accounts = d.accounts; drawCrypto(d.crypto); draw(); }
     catch (e) { list.innerHTML = `<p class="empty-inline">${esc(e.message)}</p>`; }
   };
+  box.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
+    try {
+      if (e.target.id === 'ncpEncForm') {
+        await api('/ncp/encrypt', jsonBody({ password: $('#ncpMp1').value, confirm: $('#ncpMp2').value }));
+        toast('키를 암호화했어요');
+      } else {
+        await api('/ncp/unlock', jsonBody({ password: $('#ncpMp').value }));
+        toast('잠금을 풀었어요');
+      }
+      await load();
+    } catch (err) { toast(err.message, true); btn.disabled = false; }
+  });
+  box.addEventListener('click', async (e) => {
+    if (!e.target.closest('#ncpLockBtn')) return;
+    try { await api('/ncp/lock', jsonBody({})); toast('잠갔어요'); await load(); }
+    catch (err) { toast(err.message, true); }
+  });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = $('#ncpSave'); btn.disabled = true;

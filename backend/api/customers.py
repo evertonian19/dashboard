@@ -5,14 +5,15 @@ import uuid
 
 from backend.config import FILES
 from backend.db import db, now_iso, record
-from backend.ncp import load_accounts, public_view
+from backend.ncp import load_accounts, load_public
 from backend.ncp_ai import summarize
 from backend.ncp_arch import draw, to_drawio
 from backend.ncp_inventory import collect
 
 
-def _account(account_id):
-    return next((a for a in load_accounts() if a["id"] == account_id), None)
+def _account(account_id, keys=False):
+    """keys=True also needs the master password (NcpLocked while the key file is locked)."""
+    return next((a for a in (load_accounts() if keys else load_public()) if a["id"] == account_id), None)
 
 
 def _counts(inv):
@@ -26,7 +27,7 @@ class CustomersMixin:
         with db() as conn:
             saved = {r["account_id"]: r for r in conn.execute("SELECT account_id, collected_at, data FROM ncp_inventory")}
         rows = []
-        for a in load_accounts():
+        for a in load_public():
             row = {"id": a["id"], "name": a["name"], "collected_at": None, "counts": None, "warnings": 0, "errors": 0, "warns": 0}
             if a["id"] in saved:
                 inv = json.loads(saved[a["id"]]["data"])
@@ -50,7 +51,7 @@ class CustomersMixin:
 
     def collect_customer(self, account_id):
         self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 1024))
-        acct = _account(account_id)
+        acct = _account(account_id, keys=True)
         if not acct:
             return self.fail(404, "없는 고객사예요")
         inv = collect(acct)

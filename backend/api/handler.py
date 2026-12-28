@@ -26,6 +26,7 @@ from backend.auth import SESSION_TTL, _token_hash, check_login, clear_login_fail
 from backend.config import PUBLIC
 from backend.db import db, now_iso, one_line
 from backend.mail import mail_overview
+from backend.ncp import NcpLocked
 from backend.everton import everton_overview
 from backend.markets import market_overview, rail_rates
 from backend.oci import oci_status
@@ -97,7 +98,7 @@ class Handler(EdgeMixin, BoardMixin, FilesMixin, HistoryMixin, TodosMixin, Vault
             simple = {
                 "/api/config": self.config, "/api/summary": self.summary,
                 "/api/categories": self.list_categories, "/api/posts": self.list_posts,
-                "/api/ncp/accounts": self.list_ncp_accounts, "/api/customers": self.list_customers, "/api/todos": self.list_todos, "/api/memos": self.list_memos, "/api/ddays": self.list_ddays,
+                "/api/ncp/accounts": self.list_ncp_accounts, "/api/ncp/status": self.ncp_crypto_status, "/api/customers": self.list_customers, "/api/todos": self.list_todos, "/api/memos": self.list_memos, "/api/ddays": self.list_ddays,
                 "/api/history": lambda: self.list_history(q),
                 "/api/links": self.list_links, "/api/vault": self.list_vault, "/api/trash": self.list_trash,
                 "/api/logins": self.list_logins, "/api/weather": self.get_weather,
@@ -133,6 +134,8 @@ class Handler(EdgeMixin, BoardMixin, FilesMixin, HistoryMixin, TodosMixin, Vault
             return self.static(path)
         except (BrokenPipeError, ConnectionResetError):
             pass
+        except NcpLocked as exc:
+            self.fail(423, str(exc))
         except Exception as exc:  # keep the server alive, report the failure
             self.fail(500, f"서버 오류: {exc}")
 
@@ -158,6 +161,8 @@ class Handler(EdgeMixin, BoardMixin, FilesMixin, HistoryMixin, TodosMixin, Vault
                 return handler(*m.groups())
             except (BrokenPipeError, ConnectionResetError):
                 return None
+            except NcpLocked as exc:
+                return self.fail(423, str(exc))
             except Exception as exc:
                 return self.fail(500, f"서버 오류: {exc}")
         return self.fail(404, "없는 주소예요")
@@ -173,7 +178,7 @@ class Handler(EdgeMixin, BoardMixin, FilesMixin, HistoryMixin, TodosMixin, Vault
             ("/api/mail/accounts", self.add_mail_account), ("/api/mail/refresh", self.refresh_mail),
             ("/api/todos", self.create_todo), ("/api/todos/ID", self.update_todo),
             ("/api/dday-categories", self.create_dday_category), ("/api/dday-categories/ID", self.rename_dday_category),
-            ("/api/customers/ID/collect", self.collect_customer), ("/api/customers/ID/diagram", self.save_customer_diagram), ("/api/customers/ID/summary", self.summarize_customer), ("/api/ncp/accounts", self.add_ncp_account), ("/api/ncp/accounts/ID", self.update_ncp_account), ("/api/ncp/accounts/ID/test", self.test_ncp_account),
+            ("/api/customers/ID/collect", self.collect_customer), ("/api/customers/ID/diagram", self.save_customer_diagram), ("/api/customers/ID/summary", self.summarize_customer), ("/api/ncp/accounts", self.add_ncp_account), ("/api/ncp/unlock", self.ncp_unlock), ("/api/ncp/lock", self.ncp_lock), ("/api/ncp/encrypt", self.ncp_encrypt), ("/api/ncp/accounts/ID", self.update_ncp_account), ("/api/ncp/accounts/ID/test", self.test_ncp_account),
             ("/api/ddays", self.create_dday), ("/api/ddays/ID", self.update_dday),
             ("/api/history", self.create_history),
             ("/api/memos", self.create_memo), ("/api/memos/ID", self.update_memo),
