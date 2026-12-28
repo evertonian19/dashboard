@@ -74,31 +74,14 @@
 .lg-sub-word i { width: 44px; height: 1px; background: linear-gradient(90deg, transparent, #B9A2F7); }
 .lg-sub-word i:last-child { transform: scaleX(-1); }
 
-.lg-squad { position: relative; width: 100%; max-width: 640px; aspect-ratio: 640 / 430; margin: 0 auto; }
-.pc { position: absolute; }
-.pc svg { display: block; width: 100%; height: auto; overflow: visible; stroke: none; filter: drop-shadow(0 8px 14px rgba(5,0,30,.55)); }   /* base.css의 svg { stroke: currentColor }가 눈동자에 보랏빛 테두리를 입히던 걸 막아요 */
-/* 처음 기울기(--r)에 마우스 쪽으로 몸을 기울이는 각도(--lean, js)를 더하고, 그 안에서 숨쉬며 서로 밀고 당겨요 */
-.pc-lean { transform-origin: 50% 100%; transform: rotate(calc(var(--r) + var(--lean, 0deg))); }
-.pc-in { transform-origin: 50% 100%; animation: lg-brawl 3.6s ease-in-out calc(var(--i) * -.8s) infinite; }
-.lg-floor { position: absolute; left: 4%; right: 4%; bottom: -1%; height: 7%; background: radial-gradient(closest-side, rgba(5,0,26,.55), transparent); pointer-events: none; z-index: 0; }
-/* 깜빡임: 뜬 눈이 눈꺼풀선 쪽으로 납작해지면서 감은 눈 선이 나타나요 */
-.eo { animation: lg-eo var(--b, 6s) ease-in-out infinite; }
-.ec { opacity: 0; animation: lg-ec var(--b, 6s) linear infinite; }
-/* 두 눈 가리기: 손이 아래에서 샥 올라와요 */
-.cover { opacity: 0; transform: translateY(46px); transition: transform .12s ease-in calc(var(--i) * 18ms), opacity 0s calc(var(--i) * 18ms + .12s); }
-.lg-squad.is-shy .cover { opacity: 1; transform: none; transition: transform .14s cubic-bezier(.3,1.7,.5,1) calc(var(--i) * 18ms), opacity 0s calc(var(--i) * 18ms); }
-.lg-squad.is-shy .pc-in, .lg-squad.is-shy .eo, .lg-squad.is-shy .ec { animation-play-state: paused; }
 .lg-slash { display: none; }
 .lg-eye[aria-pressed="true"] .lg-slash { display: block; }
 
 @keyframes lg-slow { to { transform: rotate(360deg); } }
 @keyframes lg-sweep { 0%, 45% { left: -60%; } 80%, 100% { left: 130%; } }
-@keyframes lg-eo { 0%, 95%, 100% { transform: scaleY(1); } 96.6% { transform: scaleY(.07); } 98% { transform: scaleY(1); } }
-@keyframes lg-ec { 0%, 95.4%, 97.8%, 100% { opacity: 0; } 96%, 97.2% { opacity: 1; } }
-@keyframes lg-brawl { 0%, 100% { transform: translate(0, 0) scale(1, 1); } 50% { transform: translate(var(--dx), -1.5px) scale(1, 1.012); } }
 @media (max-width: 900px) {
   .lg-brand { padding: 14px 20px; justify-content: flex-start; }
-  .lg-stage, .lg-squad { display: none; }
+  .lg-stage { display: none; }
   .lg-brand-top { display: flex; }
 }
-@media (prefers-reduced-motion: reduce) { .lg-frame, .lg-shine::before, .pc-in, .eo, .ec { animation: none; } .cover { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .lg-frame, .lg-shine::before { animation: none; } }
