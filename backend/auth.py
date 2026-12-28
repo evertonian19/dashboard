@@ -22,7 +22,7 @@ from backend.db import db
 AUTH_FILE = os.path.join(DATA, "auth.json")
 SESSION_TTL = 6 * 3600
 PUBLIC_PATHS = {"/login.html", "/js/login.js", "/assets/lion/icon.png", "/assets/lion/lion-white.svg",
-                "/assets/hero/emblem.svg", "/assets/hero/hang.svg", "/assets/hero/web.svg", "/assets/hero/nyc.jpg"}   # plus every stylesheet under /css/ (see is_public)
+                "/assets/everton/crest.svg", "/assets/everton/stadium.jpg"}   # plus every stylesheet under /css/ (see is_public)
 LOGIN_MAX_FAILURES, LOGIN_LOCK_SECONDS = 5, 300
 RECOVERY_COUNT = 8
 RECOVERY_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"   # no look-alikes (i l o 0 1)
