@@ -22,20 +22,20 @@
 .lg-field input { width: 100%; box-sizing: border-box; height: 52px; padding: 0 16px; font: inherit; font-size: 16px; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; outline: none; transition: border-color .15s, box-shadow .15s, background .15s; }
 .lg-field input::placeholder { color: var(--ink-3); font-size: 14px; }
 .lg-field input:hover { border-color: color-mix(in srgb, var(--line) 50%, var(--ink-3)); }
-.lg-field input:focus { border-color: #3B6FD6; box-shadow: 0 0 0 4px color-mix(in srgb, #3B6FD6 22%, transparent); }
+.lg-field input:focus { border-color: #C8102E; box-shadow: 0 0 0 4px color-mix(in srgb, #C8102E 22%, transparent); }
 .lg-pw { position: relative; }
 .lg-pw input { padding-right: 52px; }
 .lg-eye { position: absolute; right: 6px; top: 6px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 9px; background: transparent; color: var(--ink-3); cursor: pointer; }
 .lg-eye:hover { color: var(--ink); background: var(--zebra); }
-.lg-eye[aria-pressed="true"] { color: #3B6FD6; }
+.lg-eye[aria-pressed="true"] { color: #C8102E; }
 .lg-caps { margin: 0; font-size: 12.5px; color: var(--warn); }
 .lg-code { overflow: hidden; animation: lg-open .3s ease both; }
 .lg-error { margin: 0; padding: 12px 14px; border-radius: 12px; font-size: 14px; color: var(--danger); background: color-mix(in srgb, var(--danger) 11%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); }
 .lg-error.shake { animation: lg-shake .4s; }
-.lg-btn { position: relative; height: 54px; border: 0; border-radius: 12px; font: inherit; font-size: 16px; font-weight: 700; color: #fff; cursor: pointer; background: linear-gradient(135deg, #3B6FD6, #2A55B0); box-shadow: 0 8px 20px -8px rgba(42,85,176,.7); transition: transform .12s, box-shadow .15s, filter .15s; }
-.lg-btn:hover:not(:disabled) { filter: brightness(1.06); box-shadow: 0 12px 24px -8px rgba(42,85,176,.8); }
+.lg-btn { position: relative; height: 54px; border: 0; border-radius: 12px; font: inherit; font-size: 16px; font-weight: 700; color: #fff; cursor: pointer; background: linear-gradient(135deg, #C8102E, #8F0C20); box-shadow: 0 8px 20px -8px rgba(143,12,32,.7); transition: transform .12s, box-shadow .15s, filter .15s; }
+.lg-btn:hover:not(:disabled) { filter: brightness(1.06); box-shadow: 0 12px 24px -8px rgba(143,12,32,.8); }
 .lg-btn:active:not(:disabled) { transform: translateY(1px); }
-.lg-btn:focus-visible { outline: 3px solid color-mix(in srgb, #3B6FD6 45%, transparent); outline-offset: 2px; }
+.lg-btn:focus-visible { outline: 3px solid color-mix(in srgb, #C8102E 45%, transparent); outline-offset: 2px; }
 .lg-btn:disabled { cursor: progress; filter: saturate(.7); }
 .lg-spin { display: none; position: absolute; right: 18px; top: 50%; width: 18px; height: 18px; margin-top: -9px; border: 2.5px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: lg-turn .7s linear infinite; }
 .lg-btn:disabled .lg-spin { display: block; }
@@ -47,43 +47,38 @@
 @media (max-width: 900px) {
   .lg { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .lg-brand { padding: 16px 20px; flex-direction: row; align-items: center; }
-  .lg-brand-mid, .lg-brand-foot, .lg-brand::before { display: none; }
+  .lg-brand-mid, .lg-brand-foot, .lg-brand::before, .lg-brand::after { display: none; }
   .lg-brand-top img { width: 28px; height: 28px; }
   .lg-brand-top { font-size: 17px; }
   .lg-panel { align-items: start; padding: 36px 20px; }
 }
 @media (prefers-reduced-motion: reduce) { .lg-form, .lg-code, .lg-error.shake, .lg-spin { animation: none; } }
 
-/* 왼쪽: 에버튼 크레스트 + EVERTON + NSNO + 홈구장 */
-.lg-brand { align-items: stretch; justify-content: center; gap: 0; padding: 20px 6px; color: #DCE6FF;
-  background: radial-gradient(640px 460px at 50% 24%, rgba(40,90,220,.35) 0%, transparent 70%), radial-gradient(520px 420px at 50% 100%, rgba(20,60,170,.30) 0%, transparent 70%), linear-gradient(165deg, #0A1E5C 0%, #071445 50%, #050B24 100%); }
-.lg-brand::before { background-image: linear-gradient(rgba(150,185,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(150,185,255,.05) 1px, transparent 1px); background-size: 64px 64px; opacity: 1;
-  mask-image: radial-gradient(ellipse at 50% 30%, #000 0%, transparent 70%); -webkit-mask-image: radial-gradient(ellipse at 50% 30%, #000 0%, transparent 70%); }
-.lg-brand::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 54%; pointer-events: none;
-  background: linear-gradient(180deg, rgba(10,30,100,.28), rgba(10,30,100,0)), url(/assets/everton/stadium.jpg?v=1) center 30% / cover no-repeat;
-  filter: saturate(.8) brightness(1); opacity: .6;
-  mask-image: linear-gradient(to top, #000 0%, #000 30%, transparent 100%); -webkit-mask-image: linear-gradient(to top, #000 0%, #000 30%, transparent 100%); }
+/* 왼쪽: 나이트 위버 (오리지널 히어로 테마) */
+.lg-brand { align-items: stretch; justify-content: center; gap: 0; padding: 20px 6px; color: #E9EDF7;
+  background: radial-gradient(620px 440px at 50% 26%, rgba(200,16,46,.30) 0%, transparent 70%), radial-gradient(520px 420px at 100% 100%, rgba(30,60,170,.28) 0%, transparent 70%), linear-gradient(165deg, #0D1436 0%, #080C24 55%, #04060F 100%); }
+.lg-brand::before { background: url(/assets/hero/web.svg?v=1) top left / 460px no-repeat; opacity: .09; mask-image: none; -webkit-mask-image: none; }
+.lg-brand::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 52%; pointer-events: none;
+  background: linear-gradient(180deg, rgba(8,12,36,.25), rgba(8,12,36,0)), url(/assets/hero/nyc.jpg?v=1) center bottom / cover no-repeat;
+  filter: saturate(1.1) hue-rotate(-8deg); opacity: .62;
+  mask-image: linear-gradient(to top, #000 0%, #000 35%, transparent 100%); -webkit-mask-image: linear-gradient(to top, #000 0%, #000 35%, transparent 100%); }
 .lg-brand-top { display: none; }
 .lg-stage { position: relative; z-index: 1; display: grid; place-items: center; align-content: center; min-height: 250px; }
-.lg-crest { position: relative; width: clamp(120px, 12vw, 168px); filter: drop-shadow(0 0 28px rgba(60,110,255,.45)) drop-shadow(0 14px 26px rgba(2,8,40,.7)); }
+.lg-crest { width: clamp(120px, 12vw, 164px); filter: drop-shadow(0 0 26px rgba(200,16,46,.45)) drop-shadow(0 12px 22px rgba(0,0,0,.6)); }
 .lg-crest-img { display: block; width: 100%; height: auto; }
-.lg-shine { position: absolute; inset: 0; overflow: hidden; -webkit-mask: url(/assets/everton/crest.svg?v=1) center / contain no-repeat; mask: url(/assets/everton/crest.svg?v=1) center / contain no-repeat; pointer-events: none; }
-.lg-shine::before { content: ""; position: absolute; top: -20%; bottom: -20%; width: 30%; left: -60%; transform: skewX(-18deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.4), transparent); animation: lg-sweep 7s ease-in-out infinite; }
-.lg-word { margin-top: 22px; padding-left: .42em; font-family: "Cinzel", Georgia, serif; font-size: clamp(30px, 3.4vw, 48px); font-weight: 700; letter-spacing: .42em; line-height: 1;
-  background: linear-gradient(180deg, #FFFFFF 0%, #A9C4FF 50%, #4F7DEB 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 14px rgba(70,120,255,.35)); }
-.lg-nsno { margin-top: 30px; display: grid; gap: 4px; justify-items: center; }
-.lg-nsno p { margin: 0; display: flex; align-items: baseline; font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; line-height: 1.1; }
-.lg-nsno b { font-size: 40px; font-weight: 600; background: linear-gradient(180deg, #FFFFFF 0%, #8FB0FF 55%, #4C7DF0 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.lg-nsno i { font-style: normal; font-size: 22px; letter-spacing: .38em; text-transform: uppercase; color: #8FADEB; margin-left: .15em; }
+.lg-word { margin-top: 26px; padding-left: .12em; font-family: "Anton", Impact, sans-serif; font-size: clamp(34px, 3.8vw, 54px); font-weight: 400; letter-spacing: .12em; line-height: 1;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F2C9CF 55%, #E0384F 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(3px 3px 0 rgba(20,40,140,.85)); }
+.lg-hang { position: absolute; z-index: 1; top: 0; right: 12%; transform-origin: 50% 0; animation: lg-swing 6s ease-in-out infinite; pointer-events: none; }
+.lg-hang img { display: block; }
+.lg-credit { position: absolute; z-index: 1; left: 0; right: 0; bottom: 8px; margin: 0; text-align: center; font-size: 10px; letter-spacing: .04em; color: rgba(233,237,247,.4); }
 
 .lg-slash { display: none; }
 .lg-eye[aria-pressed="true"] .lg-slash { display: block; }
 
-@keyframes lg-slow { to { transform: rotate(360deg); } }
-@keyframes lg-sweep { 0%, 45% { left: -60%; } 80%, 100% { left: 130%; } }
+@keyframes lg-swing { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
 @media (max-width: 900px) {
   .lg-brand { padding: 14px 20px; justify-content: flex-start; }
-  .lg-stage { display: none; }
+  .lg-stage, .lg-hang, .lg-credit { display: none; }
   .lg-brand-top { display: flex; }
 }
-@media (prefers-reduced-motion: reduce) { .lg-frame, .lg-shine::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .lg-frame, 
