@@ -2,10 +2,26 @@ const form = document.getElementById('loginForm');
 const errorEl = document.getElementById('loginError');
 const codeRow = document.getElementById('codeRow');
 const btn = document.getElementById('loginBtn');
+const pw = document.getElementById('loginPw');
+const eye = document.getElementById('pwToggle');
+const caps = document.getElementById('capsHint');
+
+eye.addEventListener('click', () => {
+  const show = pw.type === 'password';
+  pw.type = show ? 'text' : 'password';
+  eye.setAttribute('aria-pressed', String(show));
+  eye.setAttribute('aria-label', show ? '비밀번호 숨기기' : '비밀번호 보기');
+  pw.focus();
+});
+const capsCheck = (e) => { if (e.getModifierState) caps.hidden = !e.getModifierState('CapsLock'); };
+pw.addEventListener('keydown', capsCheck);
+pw.addEventListener('keyup', capsCheck);
+pw.addEventListener('blur', () => { caps.hidden = true; });
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   errorEl.hidden = true;
+  errorEl.classList.remove('shake');
   btn.disabled = true;
   let message = '';
   try {
@@ -23,6 +39,8 @@ form.addEventListener('submit', async (e) => {
   }
   errorEl.textContent = message;
   errorEl.hidden = false;
+  void errorEl.offsetWidth;   // restart the shake
+  errorEl.classList.add('shake');
   btn.disabled = false;
   form.code.value = '';
   if (codeRow.hidden) { form.password.value = ''; form.password.focus(); }

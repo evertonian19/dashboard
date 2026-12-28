@@ -1,0 +1,55 @@
+/* 로그인 화면: 좌우 분할 (왼쪽 브랜드, 오른쪽 폼) */
+.lg-body { margin: 0; background: var(--paper); }
+.lg { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+.lg-brand { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 48px 56px; color: #E8EEF9;
+  background: radial-gradient(900px 520px at 12% 8%, #2D5DB8 0%, transparent 60%), radial-gradient(700px 500px at 95% 100%, #1B3F86 0%, transparent 62%), linear-gradient(160deg, #0B1530 0%, #10224A 55%, #0A1A3D 100%); }
+.lg-brand::before { content: ""; position: absolute; inset: 0; opacity: .5; pointer-events: none;
+  background-image: linear-gradient(rgba(255,255,255,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.055) 1px, transparent 1px); background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at 30% 40%, #000 20%, transparent 75%); -webkit-mask-image: radial-gradient(ellipse at 30% 40%, #000 20%, transparent 75%); }
+.lg-brand > * { position: relative; }
+.lg-brand-top { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 750; letter-spacing: -.02em; }
+.lg-kicker { margin: 0 0 18px; font-size: 12px; letter-spacing: .22em; color: #8FB0EC; font-weight: 600; }
+.lg-brand h2 { margin: 0; font-size: clamp(34px, 3.6vw, 52px); line-height: 1.18; letter-spacing: -.04em; font-weight: 780; color: #fff; }
+.lg-tag { margin: 22px 0 0; max-width: 420px; font-size: 16px; line-height: 1.65; color: #B5C4E3; }
+.lg-brand-foot { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: #8FA3CB; }
+.lg-panel { display: grid; place-items: center; padding: 40px 28px; background: var(--paper); }
+.lg-form { width: min(100%, 380px); display: grid; gap: 18px; animation: lg-rise .55s cubic-bezier(.2,.7,.2,1) both; }
+.lg-form h1 { margin: 0; font-size: 30px; font-weight: 780; letter-spacing: -.04em; color: var(--ink); }
+.lg-sub { margin: -8px 0 8px; color: var(--ink-3); font-size: 15px; }
+.lg-mobile-brand { display: none; align-items: center; gap: 10px; font-weight: 750; font-size: 18px; }
+.lg-field { display: grid; gap: 7px; }
+.lg-field label { font-size: 13px; font-weight: 650; color: var(--ink-2); }
+.lg-field input { width: 100%; box-sizing: border-box; height: 52px; padding: 0 16px; font: inherit; font-size: 16px; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; outline: none; transition: border-color .15s, box-shadow .15s, background .15s; }
+.lg-field input::placeholder { color: var(--ink-3); font-size: 14px; }
+.lg-field input:hover { border-color: color-mix(in srgb, var(--line) 50%, var(--ink-3)); }
+.lg-field input:focus { border-color: #3B6FD6; box-shadow: 0 0 0 4px color-mix(in srgb, #3B6FD6 22%, transparent); }
+.lg-pw { position: relative; }
+.lg-pw input { padding-right: 52px; }
+.lg-eye { position: absolute; right: 6px; top: 6px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 9px; background: transparent; color: var(--ink-3); cursor: pointer; }
+.lg-eye:hover { color: var(--ink); background: var(--zebra); }
+.lg-eye[aria-pressed="true"] { color: #3B6FD6; }
+.lg-caps { margin: 0; font-size: 12.5px; color: var(--warn); }
+.lg-code { overflow: hidden; animation: lg-open .3s ease both; }
+.lg-error { margin: 0; padding: 12px 14px; border-radius: 12px; font-size: 14px; color: var(--danger); background: color-mix(in srgb, var(--danger) 11%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); }
+.lg-error.shake { animation: lg-shake .4s; }
+.lg-btn { position: relative; height: 54px; border: 0; border-radius: 12px; font: inherit; font-size: 16px; font-weight: 700; color: #fff; cursor: pointer; background: linear-gradient(135deg, #3B6FD6, #2A55B0); box-shadow: 0 8px 20px -8px rgba(42,85,176,.7); transition: transform .12s, box-shadow .15s, filter .15s; }
+.lg-btn:hover:not(:disabled) { filter: brightness(1.06); box-shadow: 0 12px 24px -8px rgba(42,85,176,.8); }
+.lg-btn:active:not(:disabled) { transform: translateY(1px); }
+.lg-btn:focus-visible { outline: 3px solid color-mix(in srgb, #3B6FD6 45%, transparent); outline-offset: 2px; }
+.lg-btn:disabled { cursor: progress; filter: saturate(.7); }
+.lg-spin { display: none; position: absolute; right: 18px; top: 50%; width: 18px; height: 18px; margin-top: -9px; border: 2.5px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: lg-turn .7s linear infinite; }
+.lg-btn:disabled .lg-spin { display: block; }
+.lg-note { margin: -4px 0 0; text-align: center; font-size: 13px; color: var(--ink-3); }
+@keyframes lg-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes lg-open { from { opacity: 0; max-height: 0; } to { opacity: 1; max-height: 140px; } }
+@keyframes lg-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+@keyframes lg-turn { to { transform: rotate(360deg); } }
+@media (max-width: 900px) {
+  .lg { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .lg-brand { padding: 16px 20px; flex-direction: row; align-items: center; }
+  .lg-brand-mid, .lg-brand-foot, .lg-brand::before { display: none; }
+  .lg-brand-top img { width: 28px; height: 28px; }
+  .lg-brand-top { font-size: 17px; }
+  .lg-panel { align-items: start; padding: 36px 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .lg-form, .lg-code, .lg-error.shake, .lg-spin { animation: none; } }
