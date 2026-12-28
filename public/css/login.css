@@ -80,7 +80,7 @@
 /* 몸싸움: 서로 밀고 당기듯 살짝 흔들려요 */
 .pc-in { transform-origin: 50% 100%; animation: lg-brawl 2.4s ease-in-out calc(var(--i) * -.55s) infinite; }
 .lg-floor { position: absolute; left: 4%; right: 4%; bottom: -1%; height: 7%; background: radial-gradient(closest-side, rgba(5,0,26,.55), transparent); pointer-events: none; z-index: 0; }
-.pupil { transition: transform .08s linear; }
+.lid { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0); animation: lg-lid var(--b, 5s) ease-in-out infinite; }
 /* 두 눈 가리기: 손이 아래에서 샥 올라와요 */
 .cover { opacity: 0; transform: translateY(46px); transition: transform .12s ease-in calc(var(--i) * 18ms), opacity 0s calc(var(--i) * 18ms + .12s); }
 .lg-squad.is-shy .cover { opacity: 1; transform: none; transition: transform .14s cubic-bezier(.3,1.7,.5,1) calc(var(--i) * 18ms), opacity 0s calc(var(--i) * 18ms); }
@@ -90,10 +90,11 @@
 
 @keyframes lg-slow { to { transform: rotate(360deg); } }
 @keyframes lg-sweep { 0%, 45% { left: -60%; } 80%, 100% { left: 130%; } }
+@keyframes lg-lid { 0%, 93%, 100% { transform: scaleY(0); } 96% { transform: scaleY(1); } }
 @keyframes lg-brawl { 0%, 100% { transform: rotate(var(--r)); } 50% { transform: translate(var(--dx), -2px) rotate(calc(var(--r) + var(--dr))); } }
 @media (max-width: 900px) {
   .lg-brand { padding: 14px 20px; justify-content: flex-start; }
   .lg-stage, .lg-squad { display: none; }
   .lg-brand-top { display: flex; }
 }
-@media (prefers-reduced-motion: reduce) { .lg-frame, .lg-shine::before, .pc-in { animation: none; } .cover { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .lg-frame, .lg-shine::before, .pc-in, .lid { animation: none; } .cover { transition: none !important; } }
