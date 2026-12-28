@@ -13,7 +13,7 @@ eye.addEventListener('click', () => {
   box.classList.toggle('is-shown', show);
   pw.type = show ? 'text' : 'password';
   eye.setAttribute('aria-pressed', String(show));
-  eye.setAttribute('aria-label', show ? '비밀번호 숨기기' : '비밀번호 보기');
+  eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
   pw.focus();
 });
 const capsCheck = (e) => { if (e.getModifierState) caps.hidden = !e.getModifierState('CapsLock'); };
@@ -35,10 +35,10 @@ form.addEventListener('submit', async (e) => {
     });
     if (res.ok) { location.replace('/' + location.hash); return; }
     const body = await res.json().catch(() => ({}));
-    message = body.error || `로그인에 실패했어요 (${res.status})`;
+    message = body.error || ('Sign-in failed (' + res.status + ')');
     if (body.need_code) { codeRow.hidden = false; form.code.focus(); }
   } catch (err) {
-    message = '서버에 연결할 수 없어요';
+    message = "Can't reach the server";
   }
   errorEl.textContent = message;
   errorEl.hidden = false;

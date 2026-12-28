@@ -261,7 +261,7 @@ class Handler(EdgeMixin, ObserveMixin, BoardMixin, FilesMixin, HistoryMixin, Tod
         username = str(data.get("username", ""))
         if login_locked(ip, now):
             self.record_login(one_line(username, 64), False, "locked")
-            return self.fail(429, "로그인 시도가 너무 많아요. 5분 뒤에 다시 시도해 주세요.")
+            return self.fail(429, "Too many attempts. Try again in 5 minutes.")
         ok = check_login(username, str(data.get("password", "")))
         secret = totp_secret(username) if ok else None
         reason = "ok" if ok else ("bad_password" if account_exists(username) else "unknown_user")
@@ -269,14 +269,14 @@ class Handler(EdgeMixin, ObserveMixin, BoardMixin, FilesMixin, HistoryMixin, Tod
             code = str(data.get("code", "")).strip()
             if not code:   # right password, second step still to come: not a failure
                 self.record_login(one_line(username, 64), False, "need_code")
-                return self.send_json({"error": "인증 앱의 6자리 코드를 입력해 주세요", "need_code": True}, 401)
+                return self.send_json({"error": "Enter the 6-digit code from your authenticator app.", "need_code": True}, 401)
             digits = "".join(code.split())
             ok = totp.verify(username, secret, digits) if len(digits) == 6 and digits.isdigit() else use_recovery_code(username, code)
             reason = "ok" if ok else "bad_code"
         self.record_login(one_line(username, 64), ok, reason)
         if not ok:
             record_login_failure(ip, now)
-            return self.fail(401, "아이디, 비밀번호 또는 인증 코드가 맞지 않아요" if secret else "아이디 또는 비밀번호가 맞지 않아요")
+            return self.fail(401, "Incorrect username, password or code." if secret else "Incorrect username or password.")
         clear_login_failures(ip)
         token = secrets.token_urlsafe(32)
         expires = now + SESSION_TTL
