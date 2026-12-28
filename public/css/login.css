@@ -66,7 +66,9 @@
   mask-image: linear-gradient(to top, #000 0%, #000 30%, transparent 100%); -webkit-mask-image: linear-gradient(to top, #000 0%, #000 30%, transparent 100%); }
 .lg-brand-top { display: none; }
 .lg-stage { position: relative; z-index: 1; display: grid; place-items: center; align-content: center; min-height: 250px; }
-.lg-crest { position: relative; width: clamp(120px, 12vw, 168px); filter: drop-shadow(0 0 28px rgba(60,110,255,.45)) drop-shadow(0 14px 26px rgba(2,8,40,.7)); }
+.lg-crest { position: relative; width: clamp(120px, 12vw, 164px); filter: sepia(.1) drop-shadow(3px 5px 0 rgba(2,8,36,.55)); }
+.lg-crest::before { content: ""; position: absolute; inset: -20px -26px -10px; border: 1px solid rgba(201,162,74,.45); border-radius: 50%; pointer-events: none; }
+.lg-crest::after { content: ""; position: absolute; inset: -28px -34px -18px; border: 1px dashed rgba(201,162,74,.28); border-radius: 50%; pointer-events: none; }
 .lg-crest-img { display: block; width: 100%; height: auto; }
 .lg-shine { position: absolute; inset: 0; overflow: hidden; -webkit-mask: url(/assets/everton/crest.svg?v=1) center / contain no-repeat; mask: url(/assets/everton/crest.svg?v=1) center / contain no-repeat; pointer-events: none; }
 .lg-shine::before { content: ""; position: absolute; top: -20%; bottom: -20%; width: 30%; left: -60%; transform: skewX(-18deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.4), transparent); animation: lg-sweep 7s ease-in-out infinite; }
