@@ -37,14 +37,14 @@ button:not(.fx-press), .btn:not(.fx-press), .tab:not(.fx-press), .cat-chip:not(.
   background: linear-gradient(125deg, rgba(255,255,255,.6) 0%, rgba(255,255,255,0) 40%, rgba(0,6,30,0) 58%, rgba(0,6,30,.45) 100%); mix-blend-mode: soft-light; }
 /* 깨지기 직전의 금 간 선 */
 .fxs-crk { inset: 0; fill: none; stroke: #FFF6DE; stroke-width: .9; stroke-linejoin: bevel; stroke-linecap: round; opacity: 0;
-  filter: drop-shadow(0 0 2px rgba(255,214,120,.95)); animation: fxs-crk .17s ease-out forwards; }
+  filter: drop-shadow(0 0 2px rgba(255,214,120,.95)); animation: fxs-crk .17s cubic-bezier(.3,0,.4,1) forwards; }
 .fxs-flash { left: -55px; top: -55px; width: 110px; height: 110px; border-radius: 50%; opacity: 0;
-  background: radial-gradient(circle, rgba(255,250,235,.95) 0%, rgba(232,200,121,.5) 28%, rgba(60,100,230,.22) 56%, transparent 72%); animation: fxs-flash .6s ease-out .1s forwards; }
+  background: radial-gradient(circle, rgba(255,250,235,.95) 0%, rgba(232,200,121,.5) 28%, rgba(60,100,230,.22) 56%, transparent 72%); animation: fxs-flash .7s cubic-bezier(.2,.6,.3,1) .1s forwards; }
 .fxs-ring { left: -34px; top: -34px; width: 68px; height: 68px; border-radius: 50%; border: 2px solid rgba(255,235,175,.9); box-shadow: 0 0 14px rgba(201,162,74,.6), inset 0 0 10px rgba(201,162,74,.35); opacity: 0; transform: scale(.2); animation: fxs-ring .62s cubic-bezier(.12,.7,.25,1) .15s forwards; }
 .fxs s { left: 0; top: 0; width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); border-radius: 50%; opacity: 0;
-  background: radial-gradient(circle, rgba(190,205,245,.55), rgba(190,205,245,0) 70%); animation: fxs-dust .85s ease-out .16s forwards; }
+  background: radial-gradient(circle, rgba(190,205,245,.55), rgba(190,205,245,0) 70%); animation: fxs-dust 1s cubic-bezier(.2,.6,.3,1) .16s forwards; }
 .fxs b { left: 0; top: 0; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius: 1px; opacity: 0;
-  background: linear-gradient(135deg, #fff, #E8C879 60%, #B8924A); box-shadow: 0 0 5px rgba(232,200,121,.9); animation: fxs-spark .85s cubic-bezier(.1,.7,.3,1) .16s forwards; }
+  background: linear-gradient(135deg, #fff, #E8C879 60%, #B8924A); box-shadow: 0 0 5px rgba(232,200,121,.9); animation: fxs-spark 1s cubic-bezier(.15,.65,.35,1) .16s forwards; }
 
 @keyframes fxs-crk { 0% { opacity: 0; } 55% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes fxs-flash { 0% { opacity: 0; transform: scale(.4); } 18% { opacity: 1; transform: scale(.9); } 100% { opacity: 0; transform: scale(1.6); } }

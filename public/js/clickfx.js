@@ -71,23 +71,36 @@
     });
     document.body.appendChild(box);
 
-    // 1) 엠블럼이 팡 하고 나타나며 금이 간다
+    // 1) 엠블럼이 스프링처럼 팡 튀어나오며 금이 간다 (감쇠 진동을 촘촘히 샘플링)
     if (stage.animate) {
-      stage.animate([{ transform: 'scale(.55)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: .55 }, { transform: 'scale(1)', opacity: 1 }], { duration: 150, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
-      // 2) 150ms 뒤 조각마다 다른 방향·속도로 흩어지며 중력으로 떨어진다
+      var pop = [], n;
+      for (n = 0; n <= 12; n++) {
+        var t = n / 12, sc = 1 - Math.exp(-6 * t) * Math.cos(9 * t) * 0.45;
+        pop.push({ transform: 'scale(' + sc.toFixed(3) + ')', opacity: Math.min(1, t * 6).toFixed(2), offset: t });
+      }
+      stage.animate(pop, { duration: 150, easing: 'linear', fill: 'both' });
+
+      // 2) 조각마다 속도·중력·공기저항·회전 감쇠를 시뮬레이션해 40프레임으로 쪼갠 궤적을 만든다
+      var STEPS = 40, DUR = 1.0, dt = DUR / STEPS, G = 760, DRAG = 2.5;
       shards.forEach(function (sd) {
         var len = Math.hypot(sd.gx, sd.gy) || 1, ux = sd.gx / len, uy = sd.gy / len;
-        var v = rnd(58, 118) - sd.ring * 10, dx = ux * v + rnd(-10, 10), dy = uy * v - rnd(10, 36);
-        var rot = rnd(-260, 260), rx = rnd(-200, 200), ry = rnd(-200, 200);
-        function tf(t, g) { return 'translate3d(' + (dx * t).toFixed(1) + 'px,' + (dy * t + g).toFixed(1) + 'px,' + (t * rnd(30, 120)).toFixed(0) + 'px) rotateZ(' + (rot * t).toFixed(0) + 'deg) rotateX(' + (rx * t).toFixed(0) + 'deg) rotateY(' + (ry * t).toFixed(0) + 'deg)'; }
-        sd.el.animate([
-          { transform: tf(0, 0), opacity: 1, offset: 0, easing: 'cubic-bezier(.1,.75,.3,1)' },
-          { transform: tf(.62, -4), opacity: 1, offset: .38, easing: 'cubic-bezier(.55,0,.85,.55)' },
-          { transform: tf(1, 150 + sd.ring * 20) + ' scale(.55)', opacity: 0, offset: 1 }
-        ], { delay: 150, duration: 980, fill: 'both' });
+        var spd = rnd(280, 540) - sd.ring * 45;
+        var vx = ux * spd + rnd(-30, 30), vy = uy * spd - rnd(40, 140), vz = rnd(40, 240);
+        var wz = rnd(-520, 520), wx = rnd(-420, 420), wy = rnd(-420, 420);
+        var x = 0, y = 0, z = 0, rz = 0, rx = 0, ry = 0, frames = [];
+        for (var k = 0; k <= STEPS; k++) {
+          var u = k / STEPS, fade = u < 0.5 ? 1 : 1 - Math.pow((u - 0.5) / 0.5, 1.6), sc = 1 - 0.38 * Math.pow(Math.max(0, (u - 0.35) / 0.65), 1.4);
+          frames.push({ transform: 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,' + z.toFixed(1) + 'px) rotateZ(' + rz.toFixed(1) + 'deg) rotateX(' + rx.toFixed(1) + 'deg) rotateY(' + ry.toFixed(1) + 'deg) scale(' + sc.toFixed(3) + ')',
+            opacity: Math.max(0, fade).toFixed(3), offset: u });
+          vy += G * dt;
+          var damp = Math.exp(-DRAG * dt), wd = Math.exp(-1.1 * dt);
+          vx *= damp; vy *= damp; vz *= damp; wz *= wd; wx *= wd; wy *= wd;
+          x += vx * dt; y += vy * dt; z += vz * dt; rz += wz * dt; rx += wx * dt; ry += wy * dt;
+        }
+        sd.el.animate(frames, { delay: 150 + sd.ring * 14 + rnd(0, 20), duration: DUR * 1000, easing: 'linear', fill: 'both' });
       });
     }
-    setTimeout(function () { alive--; if (box.parentNode) box.parentNode.removeChild(box); }, 1260);
+    setTimeout(function () { alive--; if (box.parentNode) box.parentNode.removeChild(box); }, 1300);
   }
 
   document.addEventListener('pointerdown', function (e) {
