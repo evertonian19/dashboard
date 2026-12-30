@@ -18,6 +18,7 @@ from backend.api.mail import MailMixin
 from backend.api.ncp import NcpMixin
 from backend.api.observe import ObserveMixin
 from backend.api.settings import SettingsMixin
+from backend.api.songs import SongsMixin
 from backend.api.summary import SummaryMixin
 from backend.api.todos import TodosMixin
 from backend.api.twofactor import TwoFactorMixin
@@ -40,7 +41,7 @@ from backend.usage import claude_usage
 # ---------------------------------------------------------------------------
 # HTTP
 # ---------------------------------------------------------------------------
-class Handler(EdgeMixin, TwoFactorMixin, ObserveMixin, BoardMixin, FilesMixin, HistoryMixin, TodosMixin, VaultMixin, MailMixin, NcpMixin, CustomersMixin, SettingsMixin, WeatherMixin, SummaryMixin, BaseHTTPRequestHandler):
+class Handler(EdgeMixin, TwoFactorMixin, ObserveMixin, BoardMixin, FilesMixin, HistoryMixin, TodosMixin, VaultMixin, MailMixin, NcpMixin, CustomersMixin, SettingsMixin, SongsMixin, WeatherMixin, SummaryMixin, BaseHTTPRequestHandler):
     server_version = "Dashboard"
     protocol_version = "HTTP/1.1"
 
@@ -100,7 +101,7 @@ class Handler(EdgeMixin, TwoFactorMixin, ObserveMixin, BoardMixin, FilesMixin, H
             simple = {
                 "/api/config": self.config, "/api/summary": self.summary,
                 "/api/categories": self.list_categories, "/api/posts": self.list_posts,
-                "/api/ncp/accounts": self.list_ncp_accounts, "/api/ncp/status": self.ncp_crypto_status, "/api/customers": self.list_customers, "/api/todos": self.list_todos, "/api/memos": self.list_memos, "/api/ddays": self.list_ddays,
+                "/api/ncp/accounts": self.list_ncp_accounts, "/api/ncp/status": self.ncp_crypto_status, "/api/customers": self.list_customers, "/api/todos": self.list_todos, "/api/songs": self.list_songs, "/api/memos": self.list_memos, "/api/ddays": self.list_ddays,
                 "/api/history": lambda: self.list_history(q),
                 "/api/links": self.list_links, "/api/vault": self.list_vault, "/api/trash": self.list_trash,
                 "/api/logins": self.list_logins, "/api/totp/status": self.totp_status, "/api/weather": self.get_weather,
@@ -208,6 +209,7 @@ class Handler(EdgeMixin, TwoFactorMixin, ObserveMixin, BoardMixin, FilesMixin, H
             ("/api/links/ID", lambda i: self.delete_row("links", i)),
             ("/api/link-folders/ID", self.delete_link_folder),
             ("/api/vault/ID", lambda i: self.delete_row("vault_notes", i)),
+            ("/api/songs/ID", lambda i: self.delete_row("songs", i)),
             ("/api/activity", lambda: self.delete_activity(None)),
             (r"/api/activity/(\d{1,12})", self.delete_activity),
             ("/api/trash", self.empty_trash), ("/api/trash/(file|post)/ID", self.purge_one),

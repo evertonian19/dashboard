@@ -9,6 +9,7 @@ import { mountHistory, renderHistory } from '../views/history.js';
 import { mountHome, renderHome } from '../views/home.js?v=2';
 import { mountObserve, renderObserve } from '../views/observe.js?v=1';
 import { mountMail, renderMail } from '../views/mail.js';
+import { mountSongs, renderSongs } from '../views/songs.js';
 import { mountSettings, renderSettings } from '../views/settings.js?v=4';
 import { mountTodos, renderTodos } from '../views/todos.js';
 import { mountVault, renderVault } from '../views/vault.js';
@@ -27,5 +28,6 @@ const VIEWS = {
   menu11: { render: renderCloud, mount: mountCloud },
   menu12: { render: renderCustomers, mount: mountCustomers },
   menu13: { render: renderObserve, mount: mountObserve },
+  menu14: { render: renderSongs, mount: mountSongs },
 };
 MENUS.forEach((m) => Object.assign(m, VIEWS[m.id]));

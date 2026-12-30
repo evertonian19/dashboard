@@ -1,0 +1,24 @@
+/* Song Lab */
+.sl-wrap { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 16px; align-items: start; }
+.sl-list { padding: 8px; display: flex; flex-direction: column; }
+.sl-item { display: flex; flex-direction: column; gap: 2px; text-align: left; border: 0; background: transparent; color: var(--ink); padding: 10px 12px; border-radius: 10px; font: inherit; cursor: pointer; }
+.sl-item:hover { background: var(--surface-2, rgba(127,127,127,.1)); }
+.sl-item.is-on { background: var(--blue); color: #fff; }
+.sl-item.is-on .sl-item-sub { color: rgba(255,255,255,.8); }
+.sl-item-title { font-weight: 600; }
+.sl-item-sub { font-size: 12px; }
+.sl-detail { padding: 18px; }
+.sl-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.sl-title { margin: 0; font-size: 22px; }
+.sl-concept { margin: 12px 0; line-height: 1.6; }
+.sl-block { margin-top: 18px; }
+.sl-block h3 { margin: 0 0 6px; font-size: 14px; }
+.sl-block-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.sl-block-head h3 { margin: 0; }
+.sl-pre { margin: 0; white-space: pre-wrap; word-break: break-word; font: inherit; line-height: 1.7; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.sl-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.sl-table th { text-align: left; width: 90px; color: var(--ink-2); font-weight: 600; padding: 6px 8px 6px 0; vertical-align: top; }
+.sl-table td { padding: 6px 0; }
+.sl-src { margin: 0; padding-left: 18px; line-height: 1.6; font-size: 14px; }
+.sl-why { margin-top: 14px; font-size: 13px; }
+@media (max-width: 800px) { .sl-wrap { grid-template-columns: 1fr; } }

@@ -82,6 +82,10 @@ def init_schema():
                 id TEXT PRIMARY KEY, folder_id TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS history_folder ON history (folder_id, created_at);
+            CREATE TABLE IF NOT EXISTS songs (
+                id TEXT PRIMARY KEY, day TEXT NOT NULL, title TEXT NOT NULL, genre TEXT NOT NULL, concept TEXT,
+                lyrics TEXT NOT NULL, suno_style TEXT NOT NULL, suno_exclude TEXT, detail TEXT, created_at TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS logins (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, ip TEXT NOT NULL,
                 username TEXT NOT NULL, ok INTEGER NOT NULL
