@@ -7,6 +7,7 @@ import { hooks } from '../core/hooks.js';
 import { icon } from '../core/icons.js';
 import { KIND_LABEL, MENUS } from '../core/registry.js';
 import { config } from '../core/state.js';
+import qrcode from '../vendor/qrcode.js?v=1';
 
 /* ------------------------------------------------------------------
    Menu 5: 설정 — 메뉴 이름 · 날씨 지역 · 휴지통 · 로그인 기록
@@ -156,13 +157,22 @@ function mountTotp() {
     });
   }
 
-  function begin({ secret }) {
+  function qrImg(text) {
+    const q = qrcode(0, 'M');
+    q.addData(text);
+    q.make();
+    return `data:image/svg+xml;utf8,${encodeURIComponent(q.createSvgTag(5, 4))}`;
+  }
+
+  function begin({ secret, uri }) {
     body.innerHTML = `
       <ol class="card-note" style="padding-left:18px;line-height:1.8">
-        <li>크롬 확장 <b>Authenticator</b>를 열고 <b>+ → 직접 입력</b>(Enter key)을 눌러요.</li>
-        <li>이름은 아무거나, 키는 아래 값을 붙여넣어요. 방식은 <b>시간 기반</b>이에요.</li>
+        <li>크롬 확장 <b>Authenticator</b>를 열고 <b>스캔 아이콘</b>(QR 모양)을 눌러요.</li>
+        <li>아래 QR 위로 영역을 끌어 선택하면 등록돼요.</li>
         <li>앱에 뜬 6자리 코드를 아래에 입력해요.</li>
       </ol>
+      <div style="background:#fff;padding:10px;width:max-content;border-radius:8px;margin:8px 0"><img src="${qrImg(uri)}" alt="등록 QR 코드" style="display:block;width:220px;height:220px;image-rendering:pixelated"></div>
+      <p class="card-note">스캔이 안 되면 키를 직접 입력하세요.</p>
       <div class="inline-form"><input class="field" readonly value="${esc(spaced(secret))}" aria-label="등록 키" style="font-family:monospace;letter-spacing:.06em"><button class="btn btn-soft" type="button" id="tfCopy">키 복사</button></div>
       <form class="inline-form" id="tfConfirm">
         <input class="field" id="tfCode" type="text" inputmode="numeric" maxlength="7" placeholder="6자리 코드" autocomplete="one-time-code" required>
