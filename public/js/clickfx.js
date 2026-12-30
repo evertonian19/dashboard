@@ -21,7 +21,7 @@
     }
     box.innerHTML = '<i class="fxs-flash"></i><i class="fxs-ring"></i><i class="fxs-half fxs-l"></i><i class="fxs-half fxs-r"></i><i class="fxs-crack"></i>' + sparks;
     document.body.appendChild(box);
-    setTimeout(function () { alive--; if (box.parentNode) box.parentNode.removeChild(box); }, 1000);
+    setTimeout(function () { alive--; if (box.parentNode) box.parentNode.removeChild(box); }, 1100);
   }
 
   document.addEventListener('pointerdown', function (e) {
