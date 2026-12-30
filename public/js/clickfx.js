@@ -19,9 +19,9 @@
       var d = 34 + Math.random() * 46;
       sparks += '<b style="--dx:' + Math.round(Math.cos(a) * d) + 'px;--dy:' + Math.round(Math.sin(a) * d - 10) + 'px;--s:' + (2 + Math.random() * 3).toFixed(1) + 'px"></b>';
     }
-    box.innerHTML = '<i class="fxs-flash"></i><i class="fxs-ring"></i><i class="fxs-half fxs-l"></i><i class="fxs-half fxs-r"></i><i class="fxs-crack"></i>' + sparks;
+    box.innerHTML = '<i class="fxs-flash"></i><i class="fxs-ring"></i><i class="fxs-half fxs-l"><u class="fxs-in"></u></i><i class="fxs-half fxs-r"><u class="fxs-in"></u></i><i class="fxs-crack"></i>' + sparks;
     document.body.appendChild(box);
-    setTimeout(function () { alive--; if (box.parentNode) box.parentNode.removeChild(box); }, 1100);
+    setTimeout(function () { alive--; if (box.parentNode) box.parentNode.removeChild(box); }, 1150);
   }
 
   document.addEventListener('pointerdown', function (e) {
@@ -42,6 +42,10 @@
     el.appendChild(layer);
 
     split(e.clientX, e.clientY);
+    if (box.width < 360) {   // 누른 쪽으로 살짝 기울어지는 3D 눌림
+      el.style.setProperty('--fx-rx', ((0.5 - y / box.height) * 14).toFixed(1) + 'deg');
+      el.style.setProperty('--fx-ry', ((x / box.width - 0.5) * 14).toFixed(1) + 'deg');
+    }
     el.classList.add('fx-press');
     var release = function () { el.classList.remove('fx-press'); };
     el.addEventListener('pointerup', release, { once: true });

@@ -17,7 +17,7 @@
 :root[data-theme="light"] .btn-ghost .fx-glint, :root[data-theme="light"] .btn-soft .fx-glint { background: linear-gradient(90deg, transparent, rgba(201,162,74,.35), transparent); }
 
 button, .btn, .tab, .cat-chip, [role="button"] { transition-property: scale, background, border-color, box-shadow, color, filter, opacity, transform; }
-.fx-press { scale: .97; transition-duration: .08s; }
+.fx-press { scale: .97; transform: perspective(360px) rotateX(var(--fx-rx, 0deg)) rotateY(var(--fx-ry, 0deg)); transition-duration: .08s; }
 button:not(.fx-press), .btn:not(.fx-press), .tab:not(.fx-press), .cat-chip:not(.fx-press), [role="button"]:not(.fx-press) { transition-timing-function: cubic-bezier(.3,1.6,.5,1); }
 
 @keyframes fx-wave { 0% { transform: scale(0); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
@@ -25,29 +25,38 @@ button:not(.fx-press), .btn:not(.fx-press), .tab:not(.fx-press), .cat-chip:not(.
 @keyframes fx-glint { 0% { left: -50%; opacity: 1; } 100% { left: 130%; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .fx { display: none; } .fx-press { scale: 1; } }
 
-/* 크레스트 쪼개짐: 쿠키를 꺾듯 지그재그로 똑 부러져 양옆으로 떨어진다 */
-.fxs { position: fixed; width: 0; height: 0; z-index: 2147483000; pointer-events: none; }
-.fxs i, .fxs b { position: absolute; display: block; pointer-events: none; }
-.fxs-half, .fxs-crack { left: -30px; top: -31px; width: 60px; height: 62px; }
-.fxs-half { background: url(/assets/everton/crest.svg?v=3) center / 100% 100% no-repeat; filter: drop-shadow(0 0 6px rgba(201,162,74,.6)) drop-shadow(0 3px 4px rgba(2,8,36,.5)); opacity: 0; }
-.fxs-l { clip-path: polygon(0 0, 50% 0%, 59% 13%, 41% 26%, 58% 39%, 42% 52%, 59% 65%, 41% 78%, 57% 90%, 50% 100%, 0 100%); transform-origin: 50% 100%; animation: fxs-l .9s cubic-bezier(.4,.1,.5,1) forwards; }
-.fxs-r { clip-path: polygon(50% 0%, 59% 13%, 41% 26%, 58% 39%, 42% 52%, 59% 65%, 41% 78%, 57% 90%, 50% 100%, 100% 100%, 100% 0); transform-origin: 50% 100%; animation: fxs-r .9s cubic-bezier(.4,.1,.5,1) forwards; }
-.fxs-crack { opacity: 0; clip-path: polygon(47.4% 0%, 56.4% 13%, 38.4% 26%, 55.4% 39%, 39.4% 52%, 56.4% 65%, 38.4% 78%, 54.4% 90%, 47.4% 100%, 52.6% 100%, 59.6% 90%, 43.6% 78%, 61.6% 65%, 44.6% 52%, 60.6% 39%, 43.6% 26%, 61.6% 13%, 52.6% 0%); background: linear-gradient(180deg, #fff, #FFF1C9 50%, #fff); filter: drop-shadow(0 0 4px rgba(255,220,140,.95)) drop-shadow(0 0 10px rgba(201,162,74,.8)); animation: fxs-crack .9s ease-out forwards; }
+/* 크레스트 쪼개짐 (3D): 입체 크레스트가 꺾이려고 버티다 지그재그로 똑 부러져 원근감 있게 튕겨 떨어진다 */
+.fxs { position: fixed; width: 0; height: 0; z-index: 2147483000; pointer-events: none; perspective: 520px; transform-style: preserve-3d; }
+.fxs i, .fxs b, .fxs u { position: absolute; display: block; pointer-events: none; text-decoration: none; }
+.fxs-half, .fxs-crack, .fxs-in { left: -30px; top: -31px; width: 60px; height: 62px; }
+.fxs-in { left: 0; top: 0; background: url(/assets/everton/crest.svg?v=3) center / 100% 100% no-repeat; }
+/* 빛 반사: 크레스트 모양으로만 오려낸 하이라이트(왼쪽 위)와 그늘(오른쪽 아래) */
+.fxs-in::after { content: ""; position: absolute; inset: 0; -webkit-mask: url(/assets/everton/crest.svg?v=3) center / 100% 100% no-repeat; mask: url(/assets/everton/crest.svg?v=3) center / 100% 100% no-repeat;
+  background: linear-gradient(125deg, rgba(255,255,255,.62) 0%, rgba(255,255,255,0) 38%, rgba(0,6,30,0) 55%, rgba(0,6,30,.5) 100%); mix-blend-mode: soft-light; }
+.fxs-half { opacity: 0; transform-style: preserve-3d; will-change: transform;
+  filter: drop-shadow(1px 1px 0 #0B1A4A) drop-shadow(2px 2px 0 #09153C) drop-shadow(3px 3px 0 #071130) drop-shadow(4px 5px 0 #050B24) drop-shadow(0 0 7px rgba(201,162,74,.55)) drop-shadow(6px 10px 9px rgba(2,6,24,.55)); }
+.fxs-l { transform-origin: 50% 100%; animation: fxs-l .95s cubic-bezier(.4,.1,.5,1) forwards; }
+.fxs-r { transform-origin: 50% 100%; animation: fxs-r .95s cubic-bezier(.4,.1,.5,1) forwards; }
+.fxs-l .fxs-in { clip-path: polygon(0 0, 50% 0%, 59% 13%, 41% 26%, 58% 39%, 42% 52%, 59% 65%, 41% 78%, 57% 90%, 50% 100%, 0 100%); }
+.fxs-r .fxs-in { clip-path: polygon(50% 0%, 59% 13%, 41% 26%, 58% 39%, 42% 52%, 59% 65%, 41% 78%, 57% 90%, 50% 100%, 100% 100%, 100% 0); }
+.fxs-crack { opacity: 0; clip-path: polygon(47.4% 0%, 56.4% 13%, 38.4% 26%, 55.4% 39%, 39.4% 52%, 56.4% 65%, 38.4% 78%, 54.4% 90%, 47.4% 100%, 52.6% 100%, 59.6% 90%, 43.6% 78%, 61.6% 65%, 44.6% 52%, 60.6% 39%, 43.6% 26%, 61.6% 13%, 52.6% 0%); background: linear-gradient(180deg, #fff, #FFF1C9 50%, #fff); filter: drop-shadow(0 0 4px rgba(255,220,140,.95)) drop-shadow(0 0 10px rgba(201,162,74,.8)); animation: fxs-crack .95s ease-out forwards; }
 .fxs-flash { left: -50px; top: -50px; width: 100px; height: 100px; border-radius: 50%; opacity: 0;
-  background: radial-gradient(circle, rgba(255,246,222,.8) 0%, rgba(201,162,74,.4) 30%, rgba(60,100,230,.2) 55%, transparent 70%); animation: fxs-flash .9s ease-out forwards; }
-.fxs-ring { left: -40px; top: -40px; width: 80px; height: 80px; border-radius: 50%; border: 2px solid rgba(255,230,160,.85); box-shadow: 0 0 12px rgba(201,162,74,.55); opacity: 0; transform: scale(.1); animation: fxs-ring .7s cubic-bezier(.15,.7,.25,1) .34s forwards; }
+  background: radial-gradient(circle, rgba(255,246,222,.8) 0%, rgba(201,162,74,.4) 30%, rgba(60,100,230,.2) 55%, transparent 70%); animation: fxs-flash .95s ease-out forwards; }
+.fxs-ring { left: -40px; top: -40px; width: 80px; height: 80px; border-radius: 50%; border: 2px solid rgba(255,230,160,.85); box-shadow: 0 0 12px rgba(201,162,74,.55); opacity: 0; transform: rotateX(68deg) scale(.1); animation: fxs-ring .75s cubic-bezier(.15,.7,.25,1) .36s forwards; }
 .fxs b { left: 0; top: 0; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius: 1px; opacity: 0;
-  background: linear-gradient(135deg, #fff, #E8C879 60%, #B8924A); box-shadow: 0 0 5px rgba(232,200,121,.9); animation: fxs-spark .75s cubic-bezier(.1,.7,.3,1) .35s forwards; }
+  background: linear-gradient(135deg, #fff, #E8C879 60%, #B8924A); box-shadow: 0 0 5px rgba(232,200,121,.9); animation: fxs-spark .8s cubic-bezier(.1,.7,.3,1) .37s forwards; }
 
-/* 0~34% 크레스트가 튀어나와 꺾이려고 버틴다(떨림) -> 36% 똑 부러짐 -> 양쪽이 엇갈려 떨어진다 */
-@keyframes fxs-l { 0% { opacity: 0; transform: scale(.5); } 12% { opacity: 1; transform: scale(1.1); } 20% { transform: scale(1); }
-  26% { transform: rotate(-3deg) translate(-.5px, 0); } 30% { transform: rotate(-5deg) translate(.5px, -1px); } 34% { transform: rotate(-7deg); }
-  38% { opacity: 1; transform: translate(-13px, -9px) rotate(-16deg); } 100% { opacity: 0; transform: translate(-46px, 44px) rotate(-52deg); } }
-@keyframes fxs-r { 0% { opacity: 0; transform: scale(.5); } 12% { opacity: 1; transform: scale(1.1); } 20% { transform: scale(1); }
-  26% { transform: rotate(3deg) translate(.5px, 0); } 30% { transform: rotate(5deg) translate(-.5px, 1px); } 34% { transform: rotate(7deg); }
-  38% { opacity: 1; transform: translate(14px, 4px) rotate(21deg); } 100% { opacity: 0; transform: translate(54px, 62px) rotate(66deg); } }
+/* 0~34% 입체로 솟아올라 꺾이려고 버틴다 -> 36% 똑 부러짐 -> 조각이 3D로 뒤집히며 카메라 쪽으로 튕겼다 떨어진다 */
+@keyframes fxs-l { 0% { opacity: 0; transform: rotateX(70deg) scale(.5); } 12% { opacity: 1; transform: rotateX(-12deg) scale(1.12); } 20% { transform: rotateX(0) scale(1); }
+  26% { transform: rotateZ(-3deg) rotateY(-5deg); } 30% { transform: rotateZ(-5deg) rotateY(-9deg); } 34% { transform: rotateZ(-7deg) rotateY(-14deg); }
+  40% { opacity: 1; transform: translate3d(-14px, -12px, 46px) rotateZ(-18deg) rotateY(-32deg) rotateX(14deg); }
+  100% { opacity: 0; transform: translate3d(-48px, 52px, 90px) rotateZ(-58deg) rotateY(-120deg) rotateX(46deg); } }
+@keyframes fxs-r { 0% { opacity: 0; transform: rotateX(70deg) scale(.5); } 12% { opacity: 1; transform: rotateX(-12deg) scale(1.12); } 20% { transform: rotateX(0) scale(1); }
+  26% { transform: rotateZ(3deg) rotateY(5deg); } 30% { transform: rotateZ(5deg) rotateY(9deg); } 34% { transform: rotateZ(7deg) rotateY(14deg); }
+  40% { opacity: 1; transform: translate3d(15px, 2px, 30px) rotateZ(22deg) rotateY(38deg) rotateX(-10deg); }
+  100% { opacity: 0; transform: translate3d(56px, 70px, 120px) rotateZ(72deg) rotateY(140deg) rotateX(-38deg); } }
 @keyframes fxs-crack { 0%, 14% { opacity: 0; } 22% { opacity: .45; } 34% { opacity: .75; } 38% { opacity: 1; } 56% { opacity: 0; } 100% { opacity: 0; } }
 @keyframes fxs-flash { 0%, 33% { opacity: 0; transform: scale(.3); } 40% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.5); } }
-@keyframes fxs-ring { 0% { opacity: .9; transform: scale(.1); } 100% { opacity: 0; transform: scale(1.6); } }
-@keyframes fxs-spark { 0% { opacity: 1; transform: translate(0, 0) rotate(0) scale(1); } 100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 30px)) rotate(200deg) scale(.4); } }
+@keyframes fxs-ring { 0% { opacity: .9; transform: rotateX(68deg) scale(.1); } 100% { opacity: 0; transform: rotateX(68deg) scale(1.8); } }
+@keyframes fxs-spark { 0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0) scale(1); } 100% { opacity: 0; transform: translate3d(var(--dx), calc(var(--dy) + 30px), 70px) rotate(240deg) scale(.4); } }
 @media (prefers-reduced-motion: reduce) { .fxs { display: none; } }
