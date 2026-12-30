@@ -41,4 +41,5 @@ except RuntimeError:
     pass
 assert auth.is_public("/assets/everton/crest.svg") and not auth.is_public("/assets/everton/../../js/main.js") and not auth.is_public("/assets/everton/other.png")
 assert not auth.is_public("/assets/squad/palmer.svg")
+assert auth.is_public("/js/clickfx.js") and not auth.is_public("/js/main.js")
 print("auth ok")

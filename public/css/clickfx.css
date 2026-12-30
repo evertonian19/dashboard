@@ -1,0 +1,26 @@
+/* 버튼 클릭 효과 "Royal Glint": 물결, 금색 링, 빛줄기, 눌림 */
+.fx { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; z-index: 0; }
+.fx i { position: absolute; display: block; pointer-events: none; }
+.fx-wave { left: var(--fx-x); top: var(--fx-y); width: var(--fx-r); height: var(--fx-r); margin: calc(var(--fx-r) / -2) 0 0 calc(var(--fx-r) / -2); border-radius: 50%;
+  background: radial-gradient(circle, rgba(244,236,216,.62) 0%, rgba(244,236,216,.26) 38%, rgba(244,236,216,0) 70%);
+  transform: scale(0); opacity: 1; animation: fx-wave .62s cubic-bezier(.2,.7,.25,1) forwards; }
+.fx-ring { left: var(--fx-x); top: var(--fx-y); width: var(--fx-r); height: var(--fx-r); margin: calc(var(--fx-r) / -2) 0 0 calc(var(--fx-r) / -2); border-radius: 50%;
+  border: 1px solid rgba(201,162,74,.85); box-shadow: 0 0 10px rgba(201,162,74,.45);
+  transform: scale(0); opacity: 0; animation: fx-ring .72s cubic-bezier(.2,.7,.25,1) .07s forwards; }
+.fx-glint { top: -30%; bottom: -30%; width: 32%; left: -50%; transform: skewX(-18deg);
+  background: linear-gradient(90deg, transparent, rgba(255,246,222,.55), transparent); animation: fx-glint .62s ease-out forwards; }
+
+/* 연한(밝은) 버튼에서는 크림 대신 로열블루 물결 */
+:root[data-theme="light"] .btn-ghost .fx-wave, :root[data-theme="light"] .btn-soft .fx-wave, :root[data-theme="light"] .tab:not(.active) .fx-wave,
+:root[data-theme="light"] .cat-chip:not([aria-pressed="true"]) .fx-wave {
+  background: radial-gradient(circle, rgba(30,63,158,.30) 0%, rgba(30,63,158,.12) 40%, rgba(30,63,158,0) 70%); }
+:root[data-theme="light"] .btn-ghost .fx-glint, :root[data-theme="light"] .btn-soft .fx-glint { background: linear-gradient(90deg, transparent, rgba(201,162,74,.35), transparent); }
+
+button, .btn, .tab, .cat-chip, [role="button"] { transition-property: scale, background, border-color, box-shadow, color, filter, opacity, transform; }
+.fx-press { scale: .97; transition-duration: .08s; }
+button:not(.fx-press), .btn:not(.fx-press), .tab:not(.fx-press), .cat-chip:not(.fx-press), [role="button"]:not(.fx-press) { transition-timing-function: cubic-bezier(.3,1.6,.5,1); }
+
+@keyframes fx-wave { 0% { transform: scale(0); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes fx-ring { 0% { transform: scale(.05); opacity: .95; } 100% { transform: scale(.9); opacity: 0; } }
+@keyframes fx-glint { 0% { left: -50%; opacity: 1; } 100% { left: 130%; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fx { display: none; } .fx-press { scale: 1; } }

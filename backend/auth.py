@@ -21,7 +21,7 @@ from backend.db import db
 # redirects to /login.html and every API call answers 401.
 AUTH_FILE = os.path.join(DATA, "auth.json")
 SESSION_TTL = 6 * 3600
-PUBLIC_PATHS = {"/login.html", "/js/login.js", "/assets/lion/icon.png", "/assets/lion/lion-white.svg",
+PUBLIC_PATHS = {"/login.html", "/js/login.js", "/js/clickfx.js", "/assets/lion/icon.png", "/assets/lion/lion-white.svg",
                 "/assets/everton/crest.svg", "/assets/everton/stadium.jpg", "/assets/everton/icon.png"}   # plus every stylesheet under /css/ (see is_public)
 LOGIN_MAX_FAILURES, LOGIN_LOCK_SECONDS = 5, 300
 RECOVERY_COUNT = 8
