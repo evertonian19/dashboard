@@ -27,7 +27,7 @@ class TwoFactorMixin:
 
     def _tf_wrong(self, message):
         record_login_failure(self.client_ip(), datetime.now().timestamp())
-        return self.fail(401, message)
+        return self.fail(422, message)
 
     def totp_status(self):
         user = self._tf_user()
