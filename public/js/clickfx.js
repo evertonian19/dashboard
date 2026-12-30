@@ -4,6 +4,26 @@
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
   var TARGET = 'button, .btn, .tab, .cat-chip, [role="button"]';
 
+  /* 에버튼 크레스트가 누른 자리에서 반으로 쪼개져 날아가는 효과 (화면 위 덮개, 버튼 밖으로도 나감) */
+  var alive = 0;
+  function split(x, y) {
+    if (alive > 5) return;
+    alive++;
+    var box = document.createElement('div');
+    box.className = 'fxs';
+    box.style.left = x + 'px';
+    box.style.top = y + 'px';
+    var sparks = '';
+    for (var i = 0; i < 12; i++) {
+      var a = (Math.random() * 2 - 1) * 1.15 + (i % 2 ? 0 : Math.PI);   // 갈라진 선 양옆으로 튀어 나감
+      var d = 34 + Math.random() * 46;
+      sparks += '<b style="--dx:' + Math.round(Math.cos(a) * d) + 'px;--dy:' + Math.round(Math.sin(a) * d - 10) + 'px;--s:' + (2 + Math.random() * 3).toFixed(1) + 'px"></b>';
+    }
+    box.innerHTML = '<i class="fxs-flash"></i><i class="fxs-ring"></i><i class="fxs-half fxs-l"></i><i class="fxs-half fxs-r"></i><i class="fxs-crack"></i>' + sparks;
+    document.body.appendChild(box);
+    setTimeout(function () { alive--; if (box.parentNode) box.parentNode.removeChild(box); }, 1000);
+  }
+
   document.addEventListener('pointerdown', function (e) {
     if (e.button > 0 || (reduce && reduce.matches)) return;
     var el = e.target.closest && e.target.closest(TARGET);
@@ -18,9 +38,10 @@
     var x = e.clientX - box.left, y = e.clientY - box.top;
     var r = Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y));
     layer.style.cssText = '--fx-x:' + x + 'px;--fx-y:' + y + 'px;--fx-r:' + r * 2 + 'px';
-    layer.innerHTML = '<i class="fx-wave"></i><i class="fx-ring"></i><i class="fx-glint"></i>';
+    layer.innerHTML = '<i class="fx-wave"></i><i class="fx-glint"></i>';
     el.appendChild(layer);
 
+    split(e.clientX, e.clientY);
     el.classList.add('fx-press');
     var release = function () { el.classList.remove('fx-press'); };
     el.addEventListener('pointerup', release, { once: true });
