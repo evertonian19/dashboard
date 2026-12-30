@@ -101,7 +101,6 @@ function mountSettings() {
       else if (await confirmDelete(item.name, '영구 삭제')) { await api(`/trash/${item.type}/${item.id}`, { method: 'DELETE' }); toast('완전히 삭제했어요'); }
       else return;
       loadTrash();
-  mountTotp();
     } catch (err) { toast(err.message, true); }
   });
   $('#trashEmpty').addEventListener('click', async () => {
@@ -110,6 +109,7 @@ function mountSettings() {
     catch (err) { toast(err.message, true); }
   });
   loadTrash();
+  mountTotp();
 
   api('/logins').then(({ logins }) => fill('#logins', logins.length ? logins.map((l) => `
     <li class="row">

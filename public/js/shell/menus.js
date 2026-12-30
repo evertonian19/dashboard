@@ -9,7 +9,7 @@ import { mountHistory, renderHistory } from '../views/history.js';
 import { mountHome, renderHome } from '../views/home.js?v=2';
 import { mountObserve, renderObserve } from '../views/observe.js?v=1';
 import { mountMail, renderMail } from '../views/mail.js';
-import { mountSettings, renderSettings } from '../views/settings.js?v=3';
+import { mountSettings, renderSettings } from '../views/settings.js?v=4';
 import { mountTodos, renderTodos } from '../views/todos.js';
 import { mountVault, renderVault } from '../views/vault.js';
 
