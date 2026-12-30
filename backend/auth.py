@@ -131,8 +131,13 @@ def totp_secret(username):
     return entry.get("totp") if entry else None
 
 
-def set_totp(username, secret):
-    """Require a TOTP code for this account (secret None turns it off). Signs everyone out."""
+def recovery_left(username):
+    entry = _account(_read_auth(), username)
+    return len((entry or {}).get("recovery", []))
+
+
+def set_totp(username, secret, keep_sessions=False):
+    """Require a TOTP code for this account (secret None turns it off). Signs everyone out unless keep_sessions."""
     data = _read_auth()
     entry = _account(data, username)
     if not entry:
@@ -142,7 +147,7 @@ def set_totp(username, secret):
     else:
         entry.pop("totp", None)
         entry.pop("recovery", None)
-    _write_auth(data)
+    _write_auth(data, keep_sessions=keep_sessions)
 
 
 _recovery_lock = threading.Lock()

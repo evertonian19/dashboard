@@ -37,6 +37,10 @@ function renderSettings(menu) {
       <ul class="rows" id="trash"><li class="empty-inline">불러오는 중…</li></ul>
       <p class="card-note">삭제한 파일과 게시글은 ${config.trash_days || 30}일 동안 보관된 뒤 자동으로 완전히 삭제됩니다.</p>
     </section>
+    <section class="card" style="margin-top:16px" id="tfCard">
+      <div class="card-head"><h2 class="card-title">2단계 인증 (Authenticator)</h2><span class="chip" id="tfState">…</span></div>
+      <div id="tfBody"><p class="empty-inline">불러오는 중…</p></div>
+    </section>
     <section class="card" style="margin-top:16px">
       <div class="card-head"><h2 class="card-title">로그인 기록</h2><span class="muted">최근 30건</span></div>
       <ul class="rows" id="logins"><li class="empty-inline">불러오는 중…</li></ul>
@@ -96,6 +100,7 @@ function mountSettings() {
       else if (await confirmDelete(item.name, '영구 삭제')) { await api(`/trash/${item.type}/${item.id}`, { method: 'DELETE' }); toast('완전히 삭제했어요'); }
       else return;
       loadTrash();
+  mountTotp();
     } catch (err) { toast(err.message, true); }
   });
   $('#trashEmpty').addEventListener('click', async () => {
@@ -114,6 +119,75 @@ function mountSettings() {
       </div>
     </li>`).join('') : '<li class="empty-inline">기록이 없어요.</li>'))
     .catch((e) => fill('#logins', `<li class="empty-inline">${esc(e.message)}</li>`));
+}
+
+/* 2단계 인증: 비밀번호 확인 → 키 등록 → 6자리 확인 → 복구코드 */
+function mountTotp() {
+  const body = $('#tfBody');
+  const spaced = (k) => k.replace(/(.{4})/g, '$1 ').trim();
+  const copy = (t) => navigator.clipboard.writeText(t).then(() => toast('복사했어요')).catch(() => toast('복사하지 못했어요', true));
+  const ask = (path, data) => api(path, jsonBody(data));
+
+  async function home() {
+    let st;
+    try { st = await api('/totp/status'); } catch (e) { body.innerHTML = `<p class="empty-inline">${esc(e.message)}</p>`; return; }
+    $('#tfState').textContent = st.enabled ? '사용 중' : '꺼짐';
+    $('#tfState').className = `chip ${st.enabled ? 'add' : 'del'}`;
+    body.innerHTML = `
+      <p class="card-note">크롬 확장 Authenticator나 Google Authenticator 앱에서 만든 6자리 코드로 로그인해요.${st.enabled ? ` 남은 복구코드 ${st.recovery_left}개.` : ''}</p>
+      <form class="inline-form" id="tfStart">
+        <input class="field" id="tfPw" type="password" placeholder="비밀번호 확인" autocomplete="current-password" required>
+        <button class="btn btn-blue" type="submit">${st.enabled ? '새 기기로 다시 등록' : '등록 시작'}</button>
+      </form>
+      ${st.enabled ? `<form class="inline-form" id="tfOff">
+        <input class="field" id="tfOffPw" type="password" placeholder="비밀번호" autocomplete="current-password" required>
+        <input class="field" id="tfOffCode" type="text" placeholder="앱의 6자리 또는 복구코드" autocomplete="off" required>
+        <button class="btn btn-ghost" type="submit">끄기</button></form>` : ''}`;
+    $('#tfStart').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try { begin(await ask('/totp/setup', { password: $('#tfPw').value })); } catch (err) { toast(err.message, true); }
+    });
+    const off = $('#tfOff');
+    if (off) off.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!window.confirm('2단계 인증을 끌까요? 비밀번호만으로 로그인하게 돼요.')) return;
+      try { await ask('/totp/disable', { password: $('#tfOffPw').value, code: $('#tfOffCode').value }); toast('2단계 인증을 껐어요'); home(); }
+      catch (err) { toast(err.message, true); }
+    });
+  }
+
+  function begin({ secret }) {
+    body.innerHTML = `
+      <ol class="card-note" style="padding-left:18px;line-height:1.8">
+        <li>크롬 확장 <b>Authenticator</b>를 열고 <b>+ → 직접 입력</b>(Enter key)을 눌러요.</li>
+        <li>이름은 아무거나, 키는 아래 값을 붙여넣어요. 방식은 <b>시간 기반</b>이에요.</li>
+        <li>앱에 뜬 6자리 코드를 아래에 입력해요.</li>
+      </ol>
+      <div class="inline-form"><input class="field" readonly value="${esc(spaced(secret))}" aria-label="등록 키" style="font-family:monospace;letter-spacing:.06em"><button class="btn btn-soft" type="button" id="tfCopy">키 복사</button></div>
+      <form class="inline-form" id="tfConfirm">
+        <input class="field" id="tfCode" type="text" inputmode="numeric" maxlength="7" placeholder="6자리 코드" autocomplete="one-time-code" required>
+        <button class="btn btn-blue" type="submit">확인</button>
+        <button class="btn btn-ghost" type="button" id="tfCancel">취소</button>
+      </form>`;
+    $('#tfCopy').addEventListener('click', () => copy(secret));
+    $('#tfCancel').addEventListener('click', home);
+    $('#tfConfirm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try { done((await ask('/totp/enable', { code: $('#tfCode').value })).recovery); } catch (err) { toast(err.message, true); }
+    });
+  }
+
+  function done(codes) {
+    $('#tfState').textContent = '사용 중';
+    $('#tfState').className = 'chip add';
+    body.innerHTML = `
+      <p class="card-note"><b>복구코드</b>예요. 앱을 잃어버렸을 때 한 번씩 쓸 수 있어요. 지금 안전한 곳에 저장하세요. 다시 볼 수 없어요.</p>
+      <pre class="card-note" style="font-size:15px;line-height:1.9;user-select:all">${codes.map(esc).join('\n')}</pre>
+      <div class="inline-form"><button class="btn btn-soft" type="button" id="tfCopyCodes">복사</button><button class="btn btn-blue" type="button" id="tfDone">저장했어요</button></div>`;
+    $('#tfCopyCodes').addEventListener('click', () => copy(codes.join('\n')));
+    $('#tfDone').addEventListener('click', home);
+  }
+  home();
 }
 
 export { mountSettings, renderSettings };

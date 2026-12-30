@@ -20,6 +20,7 @@ from backend.api.observe import ObserveMixin
 from backend.api.settings import SettingsMixin
 from backend.api.summary import SummaryMixin
 from backend.api.todos import TodosMixin
+from backend.api.twofactor import TwoFactorMixin
 from backend.api.vault import VaultMixin
 from backend.api.weather import WeatherMixin
 from backend import totp
@@ -39,7 +40,7 @@ from backend.usage import claude_usage
 # ---------------------------------------------------------------------------
 # HTTP
 # ---------------------------------------------------------------------------
-class Handler(EdgeMixin, ObserveMixin, BoardMixin, FilesMixin, HistoryMixin, TodosMixin, VaultMixin, MailMixin, NcpMixin, CustomersMixin, SettingsMixin, WeatherMixin, SummaryMixin, BaseHTTPRequestHandler):
+class Handler(EdgeMixin, TwoFactorMixin, ObserveMixin, BoardMixin, FilesMixin, HistoryMixin, TodosMixin, VaultMixin, MailMixin, NcpMixin, CustomersMixin, SettingsMixin, WeatherMixin, SummaryMixin, BaseHTTPRequestHandler):
     server_version = "Dashboard"
     protocol_version = "HTTP/1.1"
 
@@ -102,7 +103,7 @@ class Handler(EdgeMixin, ObserveMixin, BoardMixin, FilesMixin, HistoryMixin, Tod
                 "/api/ncp/accounts": self.list_ncp_accounts, "/api/ncp/status": self.ncp_crypto_status, "/api/customers": self.list_customers, "/api/todos": self.list_todos, "/api/memos": self.list_memos, "/api/ddays": self.list_ddays,
                 "/api/history": lambda: self.list_history(q),
                 "/api/links": self.list_links, "/api/vault": self.list_vault, "/api/trash": self.list_trash,
-                "/api/logins": self.list_logins, "/api/weather": self.get_weather,
+                "/api/logins": self.list_logins, "/api/totp/status": self.totp_status, "/api/weather": self.get_weather,
                 "/api/mail": lambda: self.send_json(mail_overview()),
                 "/api/claude-usage": lambda: self.send_json(claude_usage()),
                 "/api/oci": lambda: self.send_json(oci_status()),
@@ -174,6 +175,7 @@ class Handler(EdgeMixin, ObserveMixin, BoardMixin, FilesMixin, HistoryMixin, Tod
     def do_POST(self):
         self.dispatch([
             ("/api/login", self.login, True), ("/api/logout", self.logout, True),
+            ("/api/totp/setup", self.totp_setup), ("/api/totp/enable", self.totp_enable), ("/api/totp/disable", self.totp_disable),
             ("/api/files", lambda: self.upload(parse_qs(urlparse(self.path).query))),
             ("/api/files/move", self.move_files), ("/api/folders", self.create_folder), ("/api/folders/ID", self.update_folder), ("/api/files/ID/meta", self.save_file_meta), ("/api/files/ID/pdf", self.file_to_pdf), ("/api/files/ID/content", self.save_content),
             ("/api/posts", self.create_post), ("/api/posts/ID", self.update_post),
