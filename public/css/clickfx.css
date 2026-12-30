@@ -25,38 +25,30 @@ button:not(.fx-press), .btn:not(.fx-press), .tab:not(.fx-press), .cat-chip:not(.
 @keyframes fx-glint { 0% { left: -50%; opacity: 1; } 100% { left: 130%; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .fx { display: none; } .fx-press { scale: 1; } }
 
-/* 크레스트 쪼개짐 (3D): 입체 크레스트가 꺾이려고 버티다 지그재그로 똑 부러져 원근감 있게 튕겨 떨어진다 */
-.fxs { position: fixed; width: 0; height: 0; z-index: 2147483000; pointer-events: none; perspective: 520px; transform-style: preserve-3d; }
-.fxs i, .fxs b, .fxs u { position: absolute; display: block; pointer-events: none; text-decoration: none; }
-.fxs-half, .fxs-crack, .fxs-in { left: -30px; top: -31px; width: 60px; height: 62px; }
-.fxs-in { left: 0; top: 0; background: url(/assets/everton/crest.svg?v=3) center / 100% 100% no-repeat; }
-/* 빛 반사: 크레스트 모양으로만 오려낸 하이라이트(왼쪽 위)와 그늘(오른쪽 아래) */
+/* 엠블럼 파쇄: 금이 가다(0~150ms) 파편으로 깨져 흩어진다. 조각 움직임은 clickfx.js가 만든다 */
+.fxs { position: fixed; width: 0; height: 0; z-index: 2147483000; pointer-events: none; perspective: 620px; }
+.fxs i, .fxs b, .fxs u, .fxs s, .fxs svg { position: absolute; display: block; pointer-events: none; text-decoration: none; }
+.fxs-stage { left: -32px; top: -33px; width: 64px; height: 66px; opacity: 0; transform-style: preserve-3d; }
+.fxs-sh { left: 0; top: 0; width: 64px; height: 66px; will-change: transform, opacity;
+  filter: drop-shadow(0 0 .7px rgba(255,255,255,.95)) drop-shadow(1px 2px 2px rgba(2,6,24,.6)); }
+.fxs-in { left: 0; top: 0; width: 64px; height: 66px; background: url(/assets/everton/crest.svg?v=3) center / 100% 100% no-repeat; }
+/* 빛 반사: 엠블럼 모양 안에서만 왼쪽 위 하이라이트, 오른쪽 아래 그늘 */
 .fxs-in::after { content: ""; position: absolute; inset: 0; -webkit-mask: url(/assets/everton/crest.svg?v=3) center / 100% 100% no-repeat; mask: url(/assets/everton/crest.svg?v=3) center / 100% 100% no-repeat;
-  background: linear-gradient(125deg, rgba(255,255,255,.62) 0%, rgba(255,255,255,0) 38%, rgba(0,6,30,0) 55%, rgba(0,6,30,.5) 100%); mix-blend-mode: soft-light; }
-.fxs-half { opacity: 0; transform-style: preserve-3d; will-change: transform;
-  filter: drop-shadow(1px 1px 0 #0B1A4A) drop-shadow(2px 2px 0 #09153C) drop-shadow(3px 3px 0 #071130) drop-shadow(4px 5px 0 #050B24) drop-shadow(0 0 7px rgba(201,162,74,.55)) drop-shadow(6px 10px 9px rgba(2,6,24,.55)); }
-.fxs-l { transform-origin: 50% 100%; animation: fxs-l .95s cubic-bezier(.4,.1,.5,1) forwards; }
-.fxs-r { transform-origin: 50% 100%; animation: fxs-r .95s cubic-bezier(.4,.1,.5,1) forwards; }
-.fxs-l .fxs-in { clip-path: polygon(0 0, 50% 0%, 59% 13%, 41% 26%, 58% 39%, 42% 52%, 59% 65%, 41% 78%, 57% 90%, 50% 100%, 0 100%); }
-.fxs-r .fxs-in { clip-path: polygon(50% 0%, 59% 13%, 41% 26%, 58% 39%, 42% 52%, 59% 65%, 41% 78%, 57% 90%, 50% 100%, 100% 100%, 100% 0); }
-.fxs-crack { opacity: 0; clip-path: polygon(47.4% 0%, 56.4% 13%, 38.4% 26%, 55.4% 39%, 39.4% 52%, 56.4% 65%, 38.4% 78%, 54.4% 90%, 47.4% 100%, 52.6% 100%, 59.6% 90%, 43.6% 78%, 61.6% 65%, 44.6% 52%, 60.6% 39%, 43.6% 26%, 61.6% 13%, 52.6% 0%); background: linear-gradient(180deg, #fff, #FFF1C9 50%, #fff); filter: drop-shadow(0 0 4px rgba(255,220,140,.95)) drop-shadow(0 0 10px rgba(201,162,74,.8)); animation: fxs-crack .95s ease-out forwards; }
-.fxs-flash { left: -50px; top: -50px; width: 100px; height: 100px; border-radius: 50%; opacity: 0;
-  background: radial-gradient(circle, rgba(255,246,222,.8) 0%, rgba(201,162,74,.4) 30%, rgba(60,100,230,.2) 55%, transparent 70%); animation: fxs-flash .95s ease-out forwards; }
-.fxs-ring { left: -40px; top: -40px; width: 80px; height: 80px; border-radius: 50%; border: 2px solid rgba(255,230,160,.85); box-shadow: 0 0 12px rgba(201,162,74,.55); opacity: 0; transform: rotateX(68deg) scale(.1); animation: fxs-ring .75s cubic-bezier(.15,.7,.25,1) .36s forwards; }
+  background: linear-gradient(125deg, rgba(255,255,255,.6) 0%, rgba(255,255,255,0) 40%, rgba(0,6,30,0) 58%, rgba(0,6,30,.45) 100%); mix-blend-mode: soft-light; }
+/* 깨지기 직전의 금 간 선 */
+.fxs-crk { inset: 0; fill: none; stroke: #FFF6DE; stroke-width: .9; stroke-linejoin: bevel; stroke-linecap: round; opacity: 0;
+  filter: drop-shadow(0 0 2px rgba(255,214,120,.95)); animation: fxs-crk .17s ease-out forwards; }
+.fxs-flash { left: -55px; top: -55px; width: 110px; height: 110px; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, rgba(255,250,235,.95) 0%, rgba(232,200,121,.5) 28%, rgba(60,100,230,.22) 56%, transparent 72%); animation: fxs-flash .6s ease-out .1s forwards; }
+.fxs-ring { left: -34px; top: -34px; width: 68px; height: 68px; border-radius: 50%; border: 2px solid rgba(255,235,175,.9); box-shadow: 0 0 14px rgba(201,162,74,.6), inset 0 0 10px rgba(201,162,74,.35); opacity: 0; transform: scale(.2); animation: fxs-ring .62s cubic-bezier(.12,.7,.25,1) .15s forwards; }
+.fxs s { left: 0; top: 0; width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, rgba(190,205,245,.55), rgba(190,205,245,0) 70%); animation: fxs-dust .85s ease-out .16s forwards; }
 .fxs b { left: 0; top: 0; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius: 1px; opacity: 0;
-  background: linear-gradient(135deg, #fff, #E8C879 60%, #B8924A); box-shadow: 0 0 5px rgba(232,200,121,.9); animation: fxs-spark .8s cubic-bezier(.1,.7,.3,1) .37s forwards; }
+  background: linear-gradient(135deg, #fff, #E8C879 60%, #B8924A); box-shadow: 0 0 5px rgba(232,200,121,.9); animation: fxs-spark .85s cubic-bezier(.1,.7,.3,1) .16s forwards; }
 
-/* 0~34% 입체로 솟아올라 꺾이려고 버틴다 -> 36% 똑 부러짐 -> 조각이 3D로 뒤집히며 카메라 쪽으로 튕겼다 떨어진다 */
-@keyframes fxs-l { 0% { opacity: 0; transform: rotateX(70deg) scale(.5); } 12% { opacity: 1; transform: rotateX(-12deg) scale(1.12); } 20% { transform: rotateX(0) scale(1); }
-  26% { transform: rotateZ(-3deg) rotateY(-5deg); } 30% { transform: rotateZ(-5deg) rotateY(-9deg); } 34% { transform: rotateZ(-7deg) rotateY(-14deg); }
-  40% { opacity: 1; transform: translate3d(-14px, -12px, 46px) rotateZ(-18deg) rotateY(-32deg) rotateX(14deg); }
-  100% { opacity: 0; transform: translate3d(-48px, 52px, 90px) rotateZ(-58deg) rotateY(-120deg) rotateX(46deg); } }
-@keyframes fxs-r { 0% { opacity: 0; transform: rotateX(70deg) scale(.5); } 12% { opacity: 1; transform: rotateX(-12deg) scale(1.12); } 20% { transform: rotateX(0) scale(1); }
-  26% { transform: rotateZ(3deg) rotateY(5deg); } 30% { transform: rotateZ(5deg) rotateY(9deg); } 34% { transform: rotateZ(7deg) rotateY(14deg); }
-  40% { opacity: 1; transform: translate3d(15px, 2px, 30px) rotateZ(22deg) rotateY(38deg) rotateX(-10deg); }
-  100% { opacity: 0; transform: translate3d(56px, 70px, 120px) rotateZ(72deg) rotateY(140deg) rotateX(-38deg); } }
-@keyframes fxs-crack { 0%, 14% { opacity: 0; } 22% { opacity: .45; } 34% { opacity: .75; } 38% { opacity: 1; } 56% { opacity: 0; } 100% { opacity: 0; } }
-@keyframes fxs-flash { 0%, 33% { opacity: 0; transform: scale(.3); } 40% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.5); } }
-@keyframes fxs-ring { 0% { opacity: .9; transform: rotateX(68deg) scale(.1); } 100% { opacity: 0; transform: rotateX(68deg) scale(1.8); } }
-@keyframes fxs-spark { 0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0) scale(1); } 100% { opacity: 0; transform: translate3d(var(--dx), calc(var(--dy) + 30px), 70px) rotate(240deg) scale(.4); } }
+@keyframes fxs-crk { 0% { opacity: 0; } 55% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fxs-flash { 0% { opacity: 0; transform: scale(.4); } 18% { opacity: 1; transform: scale(.9); } 100% { opacity: 0; transform: scale(1.6); } }
+@keyframes fxs-ring { 0% { opacity: .95; transform: scale(.2); } 100% { opacity: 0; transform: scale(2.1); } }
+@keyframes fxs-dust { 0% { opacity: 0; transform: translate(0, 0) scale(.4); } 25% { opacity: .8; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.7); } }
+@keyframes fxs-spark { 0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0) scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate3d(var(--dx), calc(var(--dy) + 46px), 60px) rotate(260deg) scale(.4); } }
 @media (prefers-reduced-motion: reduce) { .fxs { display: none; } }
