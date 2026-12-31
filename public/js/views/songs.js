@@ -1,4 +1,4 @@
-// Menu 14: Song Lab — 하루 한 곡, 그날의 초안들에서 좋은 요소만 합쳐 만든 최종 곡 (Suno 프롬프트 포함)
+// Menu 14: Suno — 하루 한 곡, 그날의 초안들에서 좋은 요소만 합쳐 만든 최종 곡 (Suno 프롬프트 포함)
 import { api } from '../core/api.js';
 import { $, errLine, esc, fill, toast } from '../core/dom.js';
 import { icon } from '../core/icons.js';
@@ -13,7 +13,7 @@ function renderSongs(menu) {
       <div>
         <p class="eyebrow">${esc(menu.label)}</p>
         <h1 class="page-title">${esc(menu.label)}</h1>
-        <p class="page-desc">30분마다 장르별 초안이 쌓이고, 매일 밤 가장 좋은 요소만 합쳐 한 곡이 올라와요. 스타일과 가사를 Suno에 그대로 붙여 넣으세요.</p>
+        <p class="page-desc">30분마다 장르별 초안이 쌓이고, 매일 밤 가장 좋은 요소만 합쳐 한 곡이 올라와요. 장르·BPM·느낌·킥과 스타일, 가사를 Suno에 그대로 붙여 넣으세요.</p>
       </div>
     </header>
     <div class="sl-wrap">
@@ -37,6 +37,12 @@ function listHtml() {
     </button>`).join('');
 }
 
+const specHtml = (s) => {
+  const d = s.detail || {};
+  const items = [['장르', s.genre], ['BPM', d.bpm], ['키', d.key], ['느낌', d.mood], ['킥', d.kick]].filter(([, v]) => v);
+  return items.length ? `<dl class="sl-spec">${items.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : '';
+};
+
 function detailHtml(s) {
   const d = s.detail || {};
   const arr = d.arrangement || {};
@@ -47,6 +53,7 @@ function detailHtml(s) {
       <div><h2 class="sl-title">${esc(s.title)}</h2><p class="muted">${esc(s.day)} · ${esc(s.genre)}</p></div>
       <button class="btn btn-soft btn-sm" type="button" id="slDelete">${icon('trash')} 삭제</button>
     </div>
+    ${specHtml(s)}
     ${s.concept ? `<p class="sl-concept">${esc(s.concept)}</p>` : ''}
     ${copyBlock('Suno 스타일', s.suno_style, 'slStyle')}
     ${s.suno_exclude ? copyBlock('제외할 스타일', s.suno_exclude, 'slExclude') : ''}

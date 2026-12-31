@@ -22,3 +22,8 @@
 .sl-src { margin: 0; padding-left: 18px; line-height: 1.6; font-size: 14px; }
 .sl-why { margin-top: 14px; font-size: 13px; }
 @media (max-width: 800px) { .sl-wrap { grid-template-columns: 1fr; } }
+
+.sl-spec { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 14px 0 0; }
+.sl-spec > div { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 8px 12px; }
+.sl-spec dt { font-size: 11px; color: var(--ink-2); margin: 0 0 2px; }
+.sl-spec dd { margin: 0; font-weight: 600; font-size: 14px; word-break: break-word; }
