@@ -29,7 +29,7 @@ const copyBlock = (label, text, id) => `
   </div>`;
 
 function listHtml() {
-  if (!songs.length) return '<p class="empty-inline">아직 완성된 곡이 없어요. 첫 곡은 오늘 밤 23:59에 만들어져요.</p>';
+  if (!songs.length) return '<p class="empty-inline">아직 완성된 곡이 없어요. 첫 곡은 오늘 밤 22:00에 만들어져요.</p>';
   return songs.map((s) => `
     <button type="button" class="sl-item${current && current.id === s.id ? ' is-on' : ''}" data-id="${s.id}">
       <span class="sl-item-title">${esc(s.title)}</span>
