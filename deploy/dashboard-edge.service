@@ -14,7 +14,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/var/lib/dashboard
+ReadWritePaths=/var/lib/dashboard /var/lib/song-lab
 
 [Install]
 WantedBy=multi-user.target

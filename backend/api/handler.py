@@ -209,7 +209,7 @@ class Handler(EdgeMixin, TwoFactorMixin, ObserveMixin, BoardMixin, FilesMixin, H
             ("/api/links/ID", lambda i: self.delete_row("links", i)),
             ("/api/link-folders/ID", self.delete_link_folder),
             ("/api/vault/ID", lambda i: self.delete_row("vault_notes", i)),
-            ("/api/songs/ID", lambda i: self.delete_row("songs", i)),
+            ("/api/songs/ID", self.delete_song),
             ("/api/activity", lambda: self.delete_activity(None)),
             (r"/api/activity/(\d{1,12})", self.delete_activity),
             ("/api/trash", self.empty_trash), ("/api/trash/(file|post)/ID", self.purge_one),
