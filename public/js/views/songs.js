@@ -43,6 +43,13 @@ const specHtml = (s) => {
   return items.length ? `<dl class="sl-spec">${items.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : '';
 };
 
+const timelineHtml = (t) => {
+  if (!Array.isArray(t) || !t.length) return '';
+  const rows = t.map((r) => `<tr><td class="sl-tl-sec"><strong>${esc(r.section)}</strong><br><span class="muted">${esc(r.time || '')}</span></td>
+    <td>${[['반주', r.music], ['베이스', r.bass], ['드럼', r.drums], ['추임새', r.adlib], ['FX', r.fx]].filter(([, v]) => v).map(([k, v]) => `<div><span class="sl-tl-k">${k}</span> ${esc(v)}</div>`).join('')}</td></tr>`).join('');
+  return `<div class="sl-block"><h3>구간별 디테일</h3><table class="sl-table sl-tl">${rows}</table></div>`;
+};
+
 function detailHtml(s) {
   const d = s.detail || {};
   const arr = d.arrangement || {};
@@ -59,6 +66,8 @@ function detailHtml(s) {
     ${s.suno_exclude ? copyBlock('제외할 스타일', s.suno_exclude, 'slExclude') : ''}
     ${copyBlock('가사', s.lyrics, 'slLyrics')}
     ${rows ? `<div class="sl-block"><h3>편곡</h3><table class="sl-table">${rows}</table></div>` : ''}
+    ${timelineHtml(d.timeline)}
+    ${(d.adlibs || []).length ? `<div class="sl-block"><h3>추임새</h3><ul class="sl-src">${d.adlibs.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></div>` : ''}
     ${src ? `<div class="sl-block"><h3>합친 초안</h3><ul class="sl-src">${src}</ul></div>` : ''}
     ${d.why ? `<p class="muted sl-why">${esc(d.why)}</p>` : ''}`;
 }

@@ -27,3 +27,7 @@
 .sl-spec > div { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 8px 12px; }
 .sl-spec dt { font-size: 11px; color: var(--ink-2); margin: 0 0 2px; }
 .sl-spec dd { margin: 0; font-weight: 600; font-size: 14px; word-break: break-word; }
+
+.sl-tl td { padding: 8px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.sl-tl-sec { width: 110px; }
+.sl-tl-k { display: inline-block; min-width: 46px; font-size: 12px; color: var(--ink-2); font-weight: 600; }
