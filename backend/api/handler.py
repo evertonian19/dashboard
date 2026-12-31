@@ -24,6 +24,7 @@ from backend.api.todos import TodosMixin
 from backend.api.twofactor import TwoFactorMixin
 from backend.api.vault import VaultMixin
 from backend.api.weather import WeatherMixin
+from backend.api.youtube import YouTubeMixin
 from backend import totp
 from backend.auth import SESSION_TTL, _token_hash, account_exists, check_login, clear_login_failures, is_public, login_locked, record_login_failure, totp_secret, use_recovery_code
 from backend.config import PUBLIC
@@ -41,7 +42,7 @@ from backend.usage import claude_usage
 # ---------------------------------------------------------------------------
 # HTTP
 # ---------------------------------------------------------------------------
-class Handler(EdgeMixin, TwoFactorMixin, ObserveMixin, BoardMixin, FilesMixin, HistoryMixin, TodosMixin, VaultMixin, MailMixin, NcpMixin, CustomersMixin, SettingsMixin, SongsMixin, WeatherMixin, SummaryMixin, BaseHTTPRequestHandler):
+class Handler(EdgeMixin, TwoFactorMixin, ObserveMixin, BoardMixin, FilesMixin, HistoryMixin, TodosMixin, VaultMixin, MailMixin, NcpMixin, CustomersMixin, SettingsMixin, SongsMixin, WeatherMixin, YouTubeMixin, SummaryMixin, BaseHTTPRequestHandler):
     server_version = "Dashboard"
     protocol_version = "HTTP/1.1"
 
@@ -101,7 +102,7 @@ class Handler(EdgeMixin, TwoFactorMixin, ObserveMixin, BoardMixin, FilesMixin, H
             simple = {
                 "/api/config": self.config, "/api/summary": self.summary,
                 "/api/categories": self.list_categories, "/api/posts": self.list_posts,
-                "/api/ncp/accounts": self.list_ncp_accounts, "/api/ncp/status": self.ncp_crypto_status, "/api/customers": self.list_customers, "/api/todos": self.list_todos, "/api/songs": self.list_songs, "/api/memos": self.list_memos, "/api/ddays": self.list_ddays,
+                "/api/ncp/accounts": self.list_ncp_accounts, "/api/ncp/status": self.ncp_crypto_status, "/api/customers": self.list_customers, "/api/todos": self.list_todos, "/api/songs": self.list_songs, "/api/youtube/status": self.yt_status, "/api/memos": self.list_memos, "/api/ddays": self.list_ddays,
                 "/api/history": lambda: self.list_history(q),
                 "/api/links": self.list_links, "/api/vault": self.list_vault, "/api/trash": self.list_trash,
                 "/api/logins": self.list_logins, "/api/totp/status": self.totp_status, "/api/weather": self.get_weather,
@@ -115,6 +116,10 @@ class Handler(EdgeMixin, TwoFactorMixin, ObserveMixin, BoardMixin, FilesMixin, H
                 "/api/files": lambda: self.list_files(q.get("kind", [""])[0]),
                 "/api/search": lambda: self.search(q.get("q", [""])[0]),
             }
+            if path == "/api/youtube/auth":
+                return self.yt_auth()
+            if path == "/api/youtube/callback":
+                return self.yt_callback(q)
             if path in simple:
                 return simple[path]()
             m = re.fullmatch(r"/api/observe/(?:edge|internal)/(summary|logins|access)", path)
@@ -192,6 +197,10 @@ class Handler(EdgeMixin, TwoFactorMixin, ObserveMixin, BoardMixin, FilesMixin, H
             ("/api/links", self.create_link), ("/api/links/ID", self.update_link),
             ("/api/vault", self.create_vault), ("/api/vault/ID", self.update_vault),
             ("/api/link-folders", self.create_link_folder), ("/api/link-folders/ID", self.rename_link_folder),
+            ("/api/youtube/config", self.yt_save_config), ("/api/youtube/disconnect", self.yt_disconnect),
+            ("/api/youtube/audio", lambda: self.yt_upload_audio(parse_qs(urlparse(self.path).query))),
+            ("/api/youtube/base", lambda: self.yt_upload_base(parse_qs(urlparse(self.path).query))),
+            ("/api/youtube/upload", self.yt_start),
             ("/api/settings/menus", self.save_menus), ("/api/settings/weather", self.save_weather),
             ("/api/settings/home", self.save_home),
             ("/api/trash/restore", self.restore_trash),

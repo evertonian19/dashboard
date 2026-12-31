@@ -1,0 +1,25 @@
+/* YouTube menu */
+.yt-grid { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.4fr); gap: 16px; align-items: start; }
+.yt-wide { grid-column: 1 / -1; }
+.yt-card { padding: 16px; }
+.yt-steps { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.yt-step { display: flex; gap: 8px; color: var(--ink-2); font-size: 14px; }
+.yt-step.ok { color: var(--ink); }
+.yt-step.ok span { color: #1a9d5a; }
+.yt-details { margin: 8px 0 12px; }
+.yt-details summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.yt-help { font-size: 12px; line-height: 1.5; margin: 6px 0; }
+.yt-label { display: grid; gap: 4px; margin-top: 10px; font-size: 13px; color: var(--ink-2); }
+.yt-label input, .yt-label textarea, .yt-label select, .yt-inline select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%; box-sizing: border-box; }
+.yt-label textarea { resize: vertical; line-height: 1.5; }
+.yt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0; }
+.yt-inline { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.yt-inline select { width: auto; }
+.yt-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.yt-job { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; }
+.yt-job p { margin: 4px 0 0; font-size: 13px; word-break: break-all; }
+.yt-badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--surface-2, rgba(127,127,127,.15)); margin-left: 6px; }
+.yt-badge.done { background: #1a9d5a; color: #fff; }
+.yt-badge.error { background: #d33; color: #fff; }
+.yt-err { color: #d33; }
+@media (max-width: 800px) { .yt-grid { grid-template-columns: 1fr; } }

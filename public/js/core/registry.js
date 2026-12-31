@@ -24,6 +24,7 @@ const MENUS = [
   { id: 'menu11', label: '클라우드', icon: 'cloud' },
   { id: 'menu13', label: '관찰', icon: 'eye' },
   { id: 'menu14', label: 'Suno', icon: 'music' },
+  { id: 'menu15', label: '유튜브', icon: 'video' },
 ];
 MENUS.forEach((m) => { m.base = m.label; });
 const menuName = (id) => MENUS.find((m) => m.id === id)?.label || '';
